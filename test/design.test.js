@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  formats,
   initial,
   theme,
   place,
@@ -8,6 +9,19 @@ import {
   openProject,
   resize,
 } from "../src/design/model.js";
+
+test("Theta-formater og tidligere projektmål bevares", async () => {
+  const d = initial((da) => da);
+  assert.deepEqual([d.w, d.h], [1800, 600]);
+  assert.deepEqual(formats[0], [d.w, d.h]);
+  assert.deepEqual(formats[1], [2048, 1024]);
+  assert.deepEqual(formats[5], [1024, 1024]);
+  assert.deepEqual(formats[6], [2048, 640]);
+  for (const [w, h] of [...formats, [1600, 540], [1200, 630], [800, 800]]) {
+    const saved = resize(d, w, h);
+    assert.deepEqual(await openProject(project(saved)), saved);
+  }
+});
 
 test("Skabelonskift, placering og projektfil bevarer tekst og ekstra lag", async () => {
   const d = initial((da) => da);

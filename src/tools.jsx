@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import L from "leaflet";
-import { clusters } from "./clusters.js";
+import { focusedClusters } from "./clusters.js";
 import "leaflet/dist/leaflet.css";
 import { Copy } from "./forms";
 
@@ -147,6 +147,9 @@ function useFeed(name) {
     function refresh() {
       fetch("/api/" + name)
         .then((r) => r.json())
+        .then((result) => name === "map" && result.local
+          ? fetch("/api/communities").then((r) => r.json())
+          : result)
         .then(set)
         .catch(() => set(null));
     }
@@ -169,7 +172,8 @@ function Loading({ t, data }) {
 }
 export function Directory({ t, id, english }) {
   const map = id === "kort";
-  const data = useFeed(map ? "communities" : "apps");
+  const feed = useFeed(map ? "map" : "apps");
+  const data = map ? feed?.groups ?? feed : feed;
   const [search, filter] = useState("");
   const pendingLink = t(
     "Linket er på vej. Jeg arbejder alene på projektet, så det tager lidt tid at få alle links på plads.",
@@ -182,11 +186,19 @@ export function Directory({ t, id, english }) {
   const rows = data?.filter(
     (d) =>
       (!category || d.category === category) &&
-      [d.title, d.description, d.en]
+      [d.title, d.area, d.description, d.en, map ? "" : d.url]
         .join(" ")
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
+  function groupLabel(entry) {
+    if (!entry.area) return entry.title;
+    const type = {
+      kommune: t("kommune", "municipality"), region: t("region", "region"),
+      land: t("land", "country"), postnummer: t("postnummer", "postcode"),
+    }[entry.areaType];
+    return `${entry.title} · ${t("Omtrentligt område", "Approximate area")} (${type}): ${entry.area}`;
+  }
   useEffect(() => {
     if (!map) return;
     const view = L.map(node.current, { zoomControl: false }).setView([56.12, 10.6], 6);
@@ -233,7 +245,7 @@ export function Directory({ t, id, english }) {
             notice.scrollIntoView({ block: "nearest" });
           };
         }
-        title.textContent = entry.title;
+        title.textContent = groupLabel(entry);
         content.append(title);
         if (!entry.url && group.length === 1) {
           notice.textContent = pendingLink;
@@ -242,22 +254,44 @@ export function Directory({ t, id, english }) {
       }
       return content;
     }
+    const select = focusedClusters(rows ?? [],
+      (item, level) => view.project(item, level),
+      item => view.latLngToContainerPoint(item));
+    const drawn = new Map();
+    const container = view.getContainer();
+    let focus;
+    const aim = event => { focus = view.mouseEventToContainerPoint(event); };
+    const pinch = ({ touches }) => {
+      if (touches.length === 2)
+        focus = view.mouseEventToContainerPoint(touches[0])
+          .add(view.mouseEventToContainerPoint(touches[1])).divideBy(2);
+    };
+    const reset = () => { focus = undefined; };
     function draw() {
-      layer.clearLayers();
-      for (const { group } of clusters(rows ?? [], (item) => view.project(item))) {
+      const sizePx = view.getSize();
+      const active = new Set(select(view.getZoom(), focus ?? sizePx.divideBy(2), sizePx.x, sizePx.y));
+      for (const [node, marker] of drawn) {
+        if (active.has(node)) continue;
+        layer.removeLayer(marker);
+        drawn.delete(node);
+      }
+      for (const node of active) {
+        if (drawn.has(node)) continue;
+        const { group } = node;
         const item = group[0];
         const count = group.length;
-        const size = count > 1 ? 36 : 21;
+        const size = count === 1 ? 21 : Math.max(36, 12 + String(count).length * 9);
         const marker = L.marker([item.lat, item.lng], {
-          title: count > 1 ? `${count} ${t("grupper", "groups")}` : item.title,
+          title: count > 1 ? `${count} ${t("grupper", "groups")}` : groupLabel(item),
           icon: L.divIcon({
-            className: "group-marker",
+            className: group.some(entry => entry.area) ? "group-marker area-marker" : "group-marker",
             iconSize: [size, size],
             popupAnchor: [0, -size / 2],
             html: count > 1 ? String(count) : "",
           }),
         });
-        marker.bindPopup(choices(group, marker), { maxHeight: 240 })
+        drawn.set(node, marker);
+        marker.bindPopup(() => choices(group, marker), { maxHeight: 240 })
         .on("popupopen", ({ popup }) => {
           const close = popup.getElement().querySelector(".leaflet-popup-close-button");
           close?.setAttribute("aria-label", t("Luk", "Close"));
@@ -267,12 +301,20 @@ export function Directory({ t, id, english }) {
       }
     }
     draw();
-    view.on("zoomend", draw);
+    container.addEventListener("wheel", aim, { capture: true, passive: true });
+    container.addEventListener("dblclick", aim, true);
+    view.on("dragstart", reset);
+    container.addEventListener("touchstart", pinch, { passive: true });
+    view.on("moveend", draw);
     const close = () => view.closePopup();
     view.on("zoomstart", close);
     return () => {
       view.off("zoomstart", close);
-      view.off("zoomend", draw);
+      container.removeEventListener("wheel", aim, true);
+      container.removeEventListener("dblclick", aim, true);
+      view.off("dragstart", reset);
+      container.removeEventListener("touchstart", pinch);
+      view.off("moveend", draw);
       layer.remove();
     };
   }, [map, data, search, category, english, pendingLink]);
@@ -306,11 +348,16 @@ export function Directory({ t, id, english }) {
       )}
       {map && (
         <>
-          <p>{t(
-            "Ikke alle grupper er på kortet endnu. Det tager tid at få dem alle med, så jeg tilføjer løbende flere.",
-            "Some groups are still missing from the map. Adding them all takes time, so I’m adding more as I go.",
-          )}</p>
+          {Array.isArray(feed) && (
+            <p>{t("Viser den lokale gruppeliste.", "Showing the local group list.")}</p>
+          )}
           <div className="map" ref={node} />
+          {rows?.some(entry => entry.area) && (
+            <small>{t(
+              "En stiplet kant betyder, at mindst én gruppe kun har angivet et område. Markøren viser ikke en mødeadresse.",
+              "A dashed border means at least one group specified only an area. The marker does not indicate a meeting address.",
+            )}</small>
+          )}
         </>
       )}
       {!data && <Loading {...{ data, t }} />}
@@ -342,11 +389,11 @@ export function Directory({ t, id, english }) {
         </button>
       )}
       <div id={map ? "community-list" : undefined} hidden={map && !listOpen}>
-      {rows?.map((d, i) => (
-        <div className="box" key={map ? d.title : i}>
+      {(!map || listOpen) && rows?.map((d, i) => (
+        <div className="box" key={map ? d.url || i : i}>
           {d.url ? (
             <a href={d.url} rel="noreferrer" target="_blank">
-              {d.title} ↗
+            {groupLabel(d)} ↗
             </a>
           ) : map ? (
             <details>
@@ -523,8 +570,8 @@ export function Legal({ t, id, info }) {
           <h2>{t("Eksterne tjenester", "External services")}</h2>
           <p>
             {t(
-              "Når du åbner ThetaKort, henter browseren automatisk kortfelter fra OpenStreetMap, som modtager din IP-adresse, browseroplysninger, webstedets domæne og det valgte kortområde. Se ",
-              "Opening ThetaMap automatically loads map tiles from OpenStreetMap, which receives your IP address, browser details, site domain and selected map area. See the ",
+              "Ved automatisk opdatering henter serveren gruppedata fra Theta uden at videresende din IP-adresse eller søgning. Gruppenavne, koordinater og links gemmes i hukommelsen i op til 24 timer. Når du åbner ThetaKort, henter browseren automatisk kortfelter fra OpenStreetMap, som modtager din IP-adresse, browseroplysninger, webstedets domæne og det valgte kortområde. Se ",
+              "For automatic updates, the server fetches group data from Theta without forwarding your IP address or search. Group names, coordinates and links are kept in memory for up to 24 hours. Opening ThetaMap automatically loads map tiles from OpenStreetMap, which receives your IP address, browser details, site domain and selected map area. See the ",
             )}
             <a href="https://osmfoundation.org/wiki/Privacy_Policy">
               {t("OpenStreetMaps privatlivspolitik", "OpenStreetMap Privacy Policy")}

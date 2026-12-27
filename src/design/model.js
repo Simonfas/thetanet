@@ -6,12 +6,13 @@ export const fonts = [
   "Playfair Display",
 ];
 export const formats = [
-  [1600, 540],
-  [1200, 630],
+  [1800, 600],
+  [2048, 1024],
   [1080, 1080],
   [1080, 1350],
   [1080, 1920],
-  [800, 800],
+  [1024, 1024],
+  [2048, 640],
 ];
 export const themes = [
   [
@@ -88,8 +89,8 @@ export function layer(kind, extra = {}) {
 }
 export function initial(t) {
   return {
-    w: 1600,
-    h: 540,
+    w: formats[0][0],
+    h: formats[0][1],
     theme: 0,
     bg: themes[0][2],
     end: themes[0][3],

@@ -80,7 +80,9 @@ Brug **én PM2-proces** pr. datamappe. Filer udskiftes atomisk på lokal disk. J
 
 ## ThetaDesign
 
-Åbn `/design`. **Simpel** giver ti skabeloner, fem skrifttyper og hurtig tilpasning af tekst, logo og baggrund. **Avanceret** åbner det samme design med lag, former, QR, billedfiltre og eget format (100–4096 px pr. side). Størrelserne er forslag, ikke officielt verificerede beskæringer fra Theta.
+Åbn `/design`. **Simpel** giver ti skabeloner, fem skrifttyper og hurtig tilpasning af tekst, logo og baggrund. **Avanceret** åbner det samme design med lag, former, QR, billedfiltre og eget format (100–4096 px pr. side).
+
+Nye designs starter som gruppebanner (1800 × 600). Gruppebanner (3:1), begivenhed (2:1), profilbanner (16:5) og profilbillede (1:1) følger Thetas billedforhold. Pixelmålene og formaterne til opslag og historier er forslag.
 
 - Træk for at flytte, og brug hjørnegrebet til at skalere. Vælg flere lag med afkrydsningsfelter eller Shift-klik. Gruppér dem for at flytte dem samlet. Brug Lag til at vælge elementer bag andre.
 - Ctrl/Cmd + Z, Y, C, V, D og S: fortryd, gentag, kopiér, indsæt, duplikér og gem projekt. Brug piletaster til at flytte og Delete til at slette.
@@ -148,7 +150,8 @@ De rå filer er uden for `dist/`. API, kort, katalog og delte formularer får `X
   - Rapport: Søgning filtrerer statistik og eksport. Flervalg viser andele blandt dem, der svarede, og kan overstige 100 % samlet. Rangering viser førstepladser. PDF gemmes via udskrivning. CSV er til regneark; JSON bevarer rå værdier. Beskyt og slet selv downloads.
   - Medtag `form-model.js` sammen med `app.js` ved drift. Ældre formularer uden type eller indstillinger læses som obligatorisk fritekst/enkeltvalg med standardgrænser.
 - **ThetaStatus**: HTTP GET af `https://app.theta.dk/` med omdirigeringer og 15 sekunders timeout hvert 30. minut. Seneste 1440 målinger i `status.json`. Procenten er andelen af modtagne 2xx-svar blandt gennemførte målinger. Perioder hvor serveren er slukket tæller ikke med.
-- **ThetaKort**: Leaflet henter automatisk kortfelter fra OpenStreetMap, når siden åbnes. Overhold [korttjenestens vilkår](https://operations.osmfoundation.org/policies/tiles/). Skift udbyder eller host kortfelter selv ved større trafik.
+- **ThetaKort**: `/api/map` henter ved besøg højst én gang i timen pr. serverproces gruppedata fra `https://app.theta.dk/api/v1/group-points` og `/api/v1/groups?hasLocation=true&hasPoint=false`. Serveren videresender ingen brugeroplysninger. Navn, koordinater, område og link opbevares i hukommelsen i højst 24 timer. Ved fejl i områdelisten vises kun grupper med kortpunkt. Ved fejl i kortpunkterne bruges seneste resultat eller `data/communities.json`. Afklar genbrug med Theta før offentlig drift. Skift tilbage til den lokale liste med `MAP_SOURCE=local pm2 restart thetanet --update-env` på Linux, eller sæt `MAP_SOURCE` til `local` i serverens miljø og genstart. Brug `theta` for automatisk hentning igen. Leaflet henter automatisk kortfelter fra OpenStreetMap, når siden åbnes. Overhold [korttjenestens vilkår](https://operations.osmfoundation.org/policies/tiles/). Skift udbyder eller host kortfelter selv ved større trafik.
+  - Medtag `theta-map.js` og `theta-locations.json` ved drift. Stedtabellen er hentet fra [Theta / Os & Data](https://github.com/osogdata/theta/blob/main/next-app/lib/data/locations.json) ([AGPL-3.0](https://github.com/osogdata/theta/blob/main/LICENSE)), baseret på DAWA/Dataforsyningen. Områdepunkter er omtrentlige. Grupper med eget kortpunkt har forrang.
 - **ThetaQR, ThetaRegler og ThetaDesign** kører lokalt i browseren. QR accepterer HTTPS-links til theta.dk og underdomæner.
 
 Afhængigheder har egne licenser, herunder Inter (OFL), Leaflet (BSD-2-Clause), Lucide (ISC/MIT) og OpenStreetMap-data (ODbL). Bevar tilhørende licenstekster ved distribution.

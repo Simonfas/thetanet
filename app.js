@@ -1,4 +1,5 @@
 import express from "express";
+import { createMapFeed } from "./theta-map.js";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 import { randomBytes } from "node:crypto";
@@ -73,6 +74,10 @@ app.get("/api/info", (_, res) =>
   }),
 );
 app.get("/api/status", (_, res) => res.json(read(file("status"))));
+const mapFeed = createMapFeed();
+app.get("/api/map", async (_, res) => {
+  res.json(process.env.MAP_SOURCE === "local" ? { local: true } : await mapFeed());
+});
 for (const name of ["communities", "apps"]) {
   app.get("/api/" + name, (_, res) =>
     res.json(

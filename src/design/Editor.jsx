@@ -148,6 +148,7 @@ function Dimensions({ d, t, commit, advanced }) {
     t("Lodret opslag", "Portrait post"),
     t("Historie", "Story"),
     t("Profilbillede", "Profile picture"),
+    t("Profilbanner", "Profile banner"),
   ];
   return (
     <div className="dimensions">
