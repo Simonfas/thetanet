@@ -86,7 +86,9 @@ function Range({ label, value, min = 0, max = 100, step = 1, onChange }) {
       <output>{Number(value.toFixed(2))}</output>
       <input
         type="range"
-        style={{ "--progress": `${clamp((value - min) / (max - min), 0, 1) * 100}%` }}
+        style={{
+          "--progress": `${clamp((value - min) / (max - min), 0, 1) * 100}%`,
+        }}
         min={min}
         max={max}
         step={step}
@@ -286,6 +288,7 @@ function Export({ t, d, advanced, close }) {
   );
 }
 
+import StudioKit from "./StudioKit";
 export default function Editor({ t, english }) {
   const [d, show] = useState(() => initial(t)),
     [advanced, mode] = useState(false),
@@ -367,7 +370,9 @@ export default function Editor({ t, english }) {
     tab(1);
     if (mobile && advanced) {
       requestAnimationFrame(() =>
-        document.querySelector(".studio .workspace")?.scrollIntoView({block:"start"}),
+        document
+          .querySelector(".studio .workspace")
+          ?.scrollIntoView({ block: "start" }),
       );
     }
   }
@@ -508,6 +513,7 @@ export default function Editor({ t, english }) {
       if (
         busy ||
         exporting ||
+        document.querySelector("dialog[open]") ||
         e.target.closest("input,textarea,select,[contenteditable]")
       )
         return;
@@ -546,7 +552,13 @@ export default function Editor({ t, english }) {
       e.preventDefault();
     }
     function paste(e) {
-      if (busy || exporting || e.target.closest("input,textarea")) return;
+      if (
+        busy ||
+        exporting ||
+        document.querySelector("dialog[open]") ||
+        e.target.closest("input,textarea")
+      )
+        return;
       const f = e.clipboardData.files[0];
       if (f) upload(f);
       else if (advanced) duplicate(clipboard.current);
@@ -855,7 +867,11 @@ export default function Editor({ t, english }) {
                     value={l.text}
                     onChange={(e) => edit(l, { text: e.target.value })}
                   />
-                  <Font t={t} value={l.font} onChange={(font) => edit(l, { font })} />
+                  <Font
+                    t={t}
+                    value={l.font}
+                    onChange={(font) => edit(l, { font })}
+                  />
                   <div className="row">
                     {["bold", "italic", "underline"].map((k, i) => (
                       <button
@@ -1068,6 +1084,13 @@ export default function Editor({ t, english }) {
             onClick={save}
           />
         )}
+        <StudioKit
+          {...{ d, t, revision }}
+          apply={(scene) => {
+            commit(scene);
+            select([]);
+          }}
+        />
         <button className="primary" onClick={() => exportNow(true)}>
           <Download size={16} />
           {t("Hent billede", "Download image")}

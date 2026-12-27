@@ -73,25 +73,76 @@ app.get("/api/info", (_, res) =>
     repo: process.env.REPO_URL || "",
   }),
 );
-app.get("/api/status", (_, res) => res.json(read(file("status"))));
+import { day, incidents, ok } from "./src/status.js";
+const measurements = () =>
+  read(file("status")).filter((r) => r.time > Date.now() - 365 * day);
+app.get("/api/status", (_, res) => res.json(measurements()));
+app.get("/api/status/badge.svg", (req, res) => {
+  const r = measurements().at(-1);
+  const en = req.query.lang === "en";
+  const [color, label] =
+    !r || Date.now() - r.time > 35 * 60000
+      ? ["#475569", en ? "Unknown" : "Ukendt"]
+      : ok(r)
+        ? ["#086452", en ? "Operational" : "Normal drift"]
+        : ["#a62040", en ? "Disruption" : "Driftsfejl"];
+  res
+    .set("Cross-Origin-Resource-Policy", "cross-origin")
+    .type("image/svg+xml")
+    .send(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="28"><rect width="220" height="28" rx="6" fill="${color}"/><path fill="#252338" d="M0 0h110v28H0z"/><g fill="white" font-family="sans-serif" font-size="13" text-anchor="middle"><text x="55" y="19">app.theta.dk</text><text x="165" y="19">${label}</text></g></svg>`,
+    );
+});
+app.get("/api/status/rss", (req, res) => {
+  const en = req.query.lang === "en";
+  const title = en ? "Homepage disruptions" : "Driftsforstyrrelser på forsiden";
+  const items = incidents(measurements())
+    .slice(0, 50)
+    .map((e) => {
+      const state = e.end
+        ? en
+          ? "Recovered"
+          : "Genoprettet"
+        : e.current
+          ? en
+            ? "Ongoing"
+            : "I gang"
+          : en
+            ? "Unknown end"
+            : "Ukendt afslutning";
+      const date = new Date(e.end || e.start).toUTCString();
+      return `<item><title>app.theta.dk: ${state}</title><guid isPermaLink="false">theta-${e.start}-${e.end || 0}</guid><pubDate>${date}</pubDate><description>${new Date(e.start).toUTCString()} – ${e.end ? date : state} · ${e.code ? "HTTP " + Number(e.code) : en ? "No response" : "Intet svar"}</description></item>`;
+    });
+  res
+    .type("application/rss+xml")
+    .send(
+      `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>ThetaStatus</title><link>https://thetanet.dk/status</link><description>${title}</description>${items.join("")}</channel></rss>`,
+    );
+});
 const mapFeed = createMapFeed();
 app.get("/api/map", async (_, res) => {
-  res.json(process.env.MAP_SOURCE === "local" ? { local: true } : await mapFeed());
+  res.json(
+    process.env.MAP_SOURCE === "local" ? { local: true } : await mapFeed(),
+  );
 });
 for (const name of ["communities", "apps"]) {
   app.get("/api/" + name, (_, res) =>
     res.json(
-      read(file(name)).flatMap((entry) =>
-        name === "communities" && Array.isArray(entry.groups)
-          ? entry.groups.map((group) => ({ ...group, lat: entry.lat, lng: entry.lng }))
-          : [entry],
-      ).map(
-        ({ title, url, description, en, lat, lng, category }) => {
+      read(file(name))
+        .flatMap((entry) =>
+          name === "communities" && Array.isArray(entry.groups)
+            ? entry.groups.map((group) => ({
+                ...group,
+                lat: entry.lat,
+                lng: entry.lng,
+              }))
+            : [entry],
+        )
+        .map(({ title, url, description, en, lat, lng, category }) => {
           const pending = name === "communities" && url === "";
           if (!pending && !/^https:\/\//i.test(url)) throw Error("Invalid URL");
           return { title, url, description, en, lat, lng, category };
-        },
-      ),
+        }),
     ),
   );
 }
@@ -254,10 +305,10 @@ async function check() {
     code = r.status;
     await r.body?.cancel();
   } catch {}
-  save(
-    file("status"),
-    [...history, { time, code, ms: Date.now() - time }].slice(-1440),
-  );
+  save(file("status"), [
+    ...history.filter((r) => r.time > time - 365 * day),
+    { time, code, ms: Date.now() - time },
+  ]);
 }
 export function start() {
   cleanup();

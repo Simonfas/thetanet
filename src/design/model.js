@@ -281,7 +281,7 @@ export async function openProject(file) {
       !Number.isInteger(l.font) ||
       !fonts[l.font] ||
       !["left", "right", "center"].includes(l.align) ||
-      !["", "bg", "logo", "title", "sub", "qr"].includes(l.role) ||
+      !["", "bg", "logo", "title", "sub", "qr", "mark"].includes(l.role) ||
       !within(l.w, 0.0000001, 5) ||
       !within(l.h, 0.0000001, 5) ||
       !within(l.size, 0.001, 1) ||

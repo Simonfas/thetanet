@@ -147,9 +147,11 @@ function useFeed(name) {
     function refresh() {
       fetch("/api/" + name)
         .then((r) => r.json())
-        .then((result) => name === "map" && result.local
-          ? fetch("/api/communities").then((r) => r.json())
-          : result)
+        .then((result) =>
+          name === "map" && result.local
+            ? fetch("/api/communities").then((r) => r.json())
+            : result,
+        )
         .then(set)
         .catch(() => set(null));
     }
@@ -173,7 +175,7 @@ function Loading({ t, data }) {
 export function Directory({ t, id, english }) {
   const map = id === "kort";
   const feed = useFeed(map ? "map" : "apps");
-  const data = map ? feed?.groups ?? feed : feed;
+  const data = map ? (feed?.groups ?? feed) : feed;
   const [search, filter] = useState("");
   const pendingLink = t(
     "Linket er på vej. Jeg arbejder alene på projektet, så det tager lidt tid at få alle links på plads.",
@@ -194,19 +196,28 @@ export function Directory({ t, id, english }) {
   function groupLabel(entry) {
     if (!entry.area) return entry.title;
     const type = {
-      kommune: t("kommune", "municipality"), region: t("region", "region"),
-      land: t("land", "country"), postnummer: t("postnummer", "postcode"),
+      kommune: t("kommune", "municipality"),
+      region: t("region", "region"),
+      land: t("land", "country"),
+      postnummer: t("postnummer", "postcode"),
     }[entry.areaType];
     return `${entry.title} · ${t("Omtrentligt område", "Approximate area")} (${type}): ${entry.area}`;
   }
   useEffect(() => {
     if (!map) return;
-    const view = L.map(node.current, { zoomControl: false }).setView([56.12, 10.6], 6);
-    L.control.zoom({
-      zoomInTitle: t("Zoom ind", "Zoom in"),
-      zoomOutTitle: t("Zoom ud", "Zoom out"),
-    }).addTo(view);
-    view.attributionControl.setPrefix('<a href="https://leafletjs.com/">Leaflet</a>');
+    const view = L.map(node.current, { zoomControl: false }).setView(
+      [56.12, 10.6],
+      6,
+    );
+    L.control
+      .zoom({
+        zoomInTitle: t("Zoom ind", "Zoom in"),
+        zoomOutTitle: t("Zoom ud", "Zoom out"),
+      })
+      .addTo(view);
+    view.attributionControl.setPrefix(
+      '<a href="https://leafletjs.com/">Leaflet</a>',
+    );
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       crossOrigin: "anonymous",
       maxZoom: 19,
@@ -231,7 +242,9 @@ export function Directory({ t, id, english }) {
         content.append(heading);
       }
       for (const entry of group) {
-        const title = document.createElement(entry.url ? "a" : group.length > 1 ? "button" : "span");
+        const title = document.createElement(
+          entry.url ? "a" : group.length > 1 ? "button" : "span",
+        );
         if (entry.url) {
           title.href = entry.url;
           title.target = "_blank";
@@ -254,22 +267,32 @@ export function Directory({ t, id, english }) {
       }
       return content;
     }
-    const select = focusedClusters(rows ?? [],
+    const select = focusedClusters(
+      rows ?? [],
       (item, level) => view.project(item, level),
-      item => view.latLngToContainerPoint(item));
+      (item) => view.latLngToContainerPoint(item),
+    );
     const drawn = new Map();
     const container = view.getContainer();
     let focus;
-    const aim = event => { focus = view.mouseEventToContainerPoint(event); };
+    const aim = (event) => {
+      focus = view.mouseEventToContainerPoint(event);
+    };
     const pinch = ({ touches }) => {
       if (touches.length === 2)
-        focus = view.mouseEventToContainerPoint(touches[0])
-          .add(view.mouseEventToContainerPoint(touches[1])).divideBy(2);
+        focus = view
+          .mouseEventToContainerPoint(touches[0])
+          .add(view.mouseEventToContainerPoint(touches[1]))
+          .divideBy(2);
     };
-    const reset = () => { focus = undefined; };
+    const reset = () => {
+      focus = undefined;
+    };
     function draw() {
       const sizePx = view.getSize();
-      const active = new Set(select(view.getZoom(), focus ?? sizePx.divideBy(2), sizePx.x, sizePx.y));
+      const active = new Set(
+        select(view.getZoom(), focus ?? sizePx.divideBy(2), sizePx.x, sizePx.y),
+      );
       for (const [node, marker] of drawn) {
         if (active.has(node)) continue;
         layer.removeLayer(marker);
@@ -280,24 +303,31 @@ export function Directory({ t, id, english }) {
         const { group } = node;
         const item = group[0];
         const count = group.length;
-        const size = count === 1 ? 21 : Math.max(36, 12 + String(count).length * 9);
+        const size =
+          count === 1 ? 21 : Math.max(36, 12 + String(count).length * 9);
         const marker = L.marker([item.lat, item.lng], {
-          title: count > 1 ? `${count} ${t("grupper", "groups")}` : groupLabel(item),
+          title:
+            count > 1 ? `${count} ${t("grupper", "groups")}` : groupLabel(item),
           icon: L.divIcon({
-            className: group.some(entry => entry.area) ? "group-marker area-marker" : "group-marker",
+            className: group.some((entry) => entry.area)
+              ? "group-marker area-marker"
+              : "group-marker",
             iconSize: [size, size],
             popupAnchor: [0, -size / 2],
             html: count > 1 ? String(count) : "",
           }),
         });
         drawn.set(node, marker);
-        marker.bindPopup(() => choices(group, marker), { maxHeight: 240 })
-        .on("popupopen", ({ popup }) => {
-          const close = popup.getElement().querySelector(".leaflet-popup-close-button");
-          close?.setAttribute("aria-label", t("Luk", "Close"));
-          close?.setAttribute("title", t("Luk", "Close"));
-        })
-        .addTo(layer);
+        marker
+          .bindPopup(() => choices(group, marker), { maxHeight: 240 })
+          .on("popupopen", ({ popup }) => {
+            const close = popup
+              .getElement()
+              .querySelector(".leaflet-popup-close-button");
+            close?.setAttribute("aria-label", t("Luk", "Close"));
+            close?.setAttribute("title", t("Luk", "Close"));
+          })
+          .addTo(layer);
       }
     }
     draw();
@@ -349,14 +379,21 @@ export function Directory({ t, id, english }) {
       {map && (
         <>
           {Array.isArray(feed) && (
-            <p>{t("Viser den lokale gruppeliste.", "Showing the local group list.")}</p>
+            <p>
+              {t(
+                "Viser den lokale gruppeliste.",
+                "Showing the local group list.",
+              )}
+            </p>
           )}
           <div className="map" ref={node} />
-          {rows?.some(entry => entry.area) && (
-            <small>{t(
-              "En stiplet kant betyder, at mindst én gruppe kun har angivet et område. Markøren viser ikke en mødeadresse.",
-              "A dashed border means at least one group specified only an area. The marker does not indicate a meeting address.",
-            )}</small>
+          {rows?.some((entry) => entry.area) && (
+            <small>
+              {t(
+                "En stiplet kant betyder, at mindst én gruppe kun har angivet et område. Markøren viser ikke en mødeadresse.",
+                "A dashed border means at least one group specified only an area. The marker does not indicate a meeting address.",
+              )}
+            </small>
           )}
         </>
       )}
@@ -385,34 +422,45 @@ export function Directory({ t, id, english }) {
         >
           {listOpen
             ? t("Skjul gruppeliste", "Hide group list")
-            : t("Vis gruppeliste", "Show group list")} ({rows.length})
+            : t("Vis gruppeliste", "Show group list")}{" "}
+          ({rows.length})
         </button>
       )}
       <div id={map ? "community-list" : undefined} hidden={map && !listOpen}>
-      {(!map || listOpen) && rows?.map((d, i) => (
-        <div className="box" key={map ? d.url || i : i}>
-          {d.url ? (
-            <a href={d.url} rel="noreferrer" target="_blank">
-            {groupLabel(d)} ↗
-            </a>
-          ) : map ? (
-            <details>
-              <summary><strong>{d.title}</strong></summary>
-              <p>{pendingLink}</p>
-            </details>
-          ) : <strong>{d.title}</strong>}
-          {(d.description || (english && d.en)) && <p>{(english && d.en) || d.description}</p>}
-        </div>
-      ))}
+        {(!map || listOpen) &&
+          rows?.map((d, i) => (
+            <div className="box" key={map ? d.url || i : i}>
+              {d.url ? (
+                <a href={d.url} rel="noreferrer" target="_blank">
+                  {groupLabel(d)} ↗
+                </a>
+              ) : map ? (
+                <details>
+                  <summary>
+                    <strong>{d.title}</strong>
+                  </summary>
+                  <p>{pendingLink}</p>
+                </details>
+              ) : (
+                <strong>{d.title}</strong>
+              )}
+              {(d.description || (english && d.en)) && (
+                <p>{(english && d.en) || d.description}</p>
+              )}
+            </div>
+          ))}
       </div>
     </>
   );
 }
+import { incidents, day, ok } from "./status";
 export function Status({ t, english }) {
   const data = useFeed("status");
   if (!data) return <Loading {...{ data, t }} />;
   const last = data.at(-1);
-  const ok = (r) => r.code >= 200 && r.code < 300;
+  const events = incidents(data);
+  const lang = english ? "?lang=en" : "";
+  const badge = location.origin + "/api/status/badge.svg" + lang;
   const date = (r) =>
     new Date(r.time).toLocaleString(english ? "en-GB" : "da-DK");
   const recent = data.filter((r) => Date.now() - r.time <= 30 * 86400000);
@@ -440,16 +488,108 @@ export function Status({ t, english }) {
           "We check app.theta.dk every 30 minutes. Checks cover only the homepage and depend on our server connection.",
         )}
       </p>
+      <div className="box">
+        <h3>
+          {t("Oppetid · vellykkede målinger", "Uptime · successful checks")}
+        </h3>
+        {data.length > 0 && (
+          <p>
+            {t("Data siden", "Data since")} {date(data[0])}
+          </p>
+        )}
+        {[7, 30, 90, 365].map((n) => {
+          const rows = data.filter((r) => Date.now() - r.time < n * day);
+          const count = rows.filter(ok).length;
+          return (
+            <p key={n}>
+              {n} {t("dage", "days")} ·{" "}
+              <strong>
+                {rows.length
+                  ? (count / rows.length).toLocaleString(
+                      english ? "en" : "da",
+                      { style: "percent", maximumFractionDigits: 2 },
+                    )
+                  : "—"}
+              </strong>{" "}
+              ({count}/{rows.length})
+            </p>
+          );
+        })}
+        <details>
+          <summary>
+            {t(
+              "Gennemsnitlig svartid pr. time · lokal tid, 30 dage",
+              "Hourly average response time · local time, 30 days",
+            )}
+          </summary>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit,minmax(140px,1fr))",
+              gap: 10,
+              marginTop: 16,
+            }}
+          >
+            {Array.from({ length: 24 }, (_, h) => {
+              const rows = recent.filter(
+                (r) => r.code && new Date(r.time).getHours() === h,
+              );
+              return (
+                <span key={h}>
+                  <b>{String(h).padStart(2, "0")}:00</b> ·{" "}
+                  {rows.length
+                    ? Math.round(
+                        rows.reduce((a, r) => a + r.ms, 0) / rows.length,
+                      ) + " ms"
+                    : "—"}
+                </span>
+              );
+            })}
+          </div>
+        </details>
+        <h3>{t("Hændelseshistorik", "Incident history")}</h3>
+        <div style={{ maxHeight: 280, overflow: "auto" }}>
+          {!events.length &&
+            t("Ingen registrerede hændelser.", "No recorded incidents.")}
+          {events.map((e) => (
+            <p key={e.start}>
+              {date({ time: e.start })} –{" "}
+              {e.end
+                ? date({ time: e.end })
+                : e.current
+                  ? t("I gang", "Ongoing")
+                  : t("Ukendt afslutning", "Unknown end")}{" "}
+              · {e.code ? "HTTP " + e.code : t("Intet svar", "No response")}
+            </p>
+          ))}
+        </div>
+        <p>
+          <a href={"/api/status/rss" + lang}>
+            RSS · {t("Driftsforstyrrelser", "Disruptions")}
+          </a>
+        </p>
+        <details>
+          <summary>{t("Integrér statusbadge", "Embed status badge")}</summary>
+          <p>
+            {t(
+              "Besøgendes browsere henter badget fra ThetaNet og sender dermed deres IP-adresse.",
+              "Visitors’ browsers request the badge from ThetaNet, sharing their IP address.",
+            )}
+          </p>
+          <img src={badge} alt="ThetaStatus" />
+          <textarea
+            readOnly
+            aria-label="HTML"
+            rows={4}
+            style={{ width: "100%" }}
+            onFocus={(e) => e.target.select()}
+            value={`<img src="${badge}" alt="ThetaStatus" referrerpolicy="no-referrer">`}
+          />
+        </details>
+      </div>
       {!!recent.length && (
         <>
-          <h3>
-            {t("Oppetid i de seneste 30 dage", "Uptime over the last 30 days")}:{" "}
-            {((recent.filter(ok).length / recent.length) * 100).toLocaleString(
-              english ? "en" : "da",
-              { maximumFractionDigits: 2 },
-            )}
-            %
-          </h3>
+          <h3>{t("Seneste 30 dage", "Last 30 days")}</h3>
           <p>
             {recent.length}{" "}
             {t(
@@ -574,7 +714,10 @@ export function Legal({ t, id, info }) {
               "For automatic updates, the server fetches group data from Theta without forwarding your IP address or search. Group names, coordinates and links are kept in memory for up to 24 hours. Opening ThetaMap automatically loads map tiles from OpenStreetMap, which receives your IP address, browser details, site domain and selected map area. See the ",
             )}
             <a href="https://osmfoundation.org/wiki/Privacy_Policy">
-              {t("OpenStreetMaps privatlivspolitik", "OpenStreetMap Privacy Policy")}
+              {t(
+                "OpenStreetMaps privatlivspolitik",
+                "OpenStreetMap Privacy Policy",
+              )}
             </a>
             .
           </p>
