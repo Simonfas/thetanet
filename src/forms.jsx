@@ -2,7 +2,14 @@ import React, { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import Editor from "./form-editor";
 import Results from "./form-results";
-import { accepts, blank, design, kind } from "../form-model";
+import {
+  accepts,
+  blank,
+  design,
+  kind,
+  optionLabel,
+  needsText,
+} from "../form-model";
 import "./forms.css";
 
 export function Copy({ t, value }) {
@@ -79,21 +86,56 @@ function Field({ q, t, v, set }) {
       ))}
     </select>
   );
-  if (k === "choice" || k === "yes")
-    return select(k === "yes" ? ["yes", "no"] : q.options, v, set, q.label);
-  if (k === "multi")
-    return q.options.map((o) => (
-      <label className="check" key={o}>
-        <input
-          type="checkbox"
-          checked={v.includes(o)}
-          onChange={(e) =>
-            set(e.target.checked ? [...v, o] : v.filter((x) => x !== o))
-          }
+  if (k === "yes") return select(["yes", "no"], v, set, q.label);
+  const pick = (option) =>
+    needsText(q, option) ? { option, text: "" } : option;
+  const explanation = (answer, update) =>
+    answer?.option && (
+      <label>
+        {answer.option} ·{" "}
+        {t("Uddyb dit svar (påkrævet)", "Please explain (required)")}
+        <textarea
+          required
+          maxLength={1000}
+          value={answer.text}
+          onChange={(e) => update({ ...answer, text: e.target.value })}
         />
-        {o}
       </label>
-    ));
+    );
+  if (k === "choice")
+    return (
+      <>
+        {select(q.options, optionLabel(v), (o) => set(pick(o)), q.label)}
+        {explanation(v, set)}
+      </>
+    );
+  if (k === "multi") {
+    const selected = v || [];
+    return q.options.map((o) => {
+      const answer = selected.find((x) => optionLabel(x) === o);
+      return (
+        <React.Fragment key={o}>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={!!answer}
+              onChange={(e) =>
+                set(
+                  e.target.checked
+                    ? [...selected, pick(o)]
+                    : selected.filter((x) => x !== answer),
+                )
+              }
+            />
+            {o}
+          </label>
+          {explanation(answer, (next) =>
+            set(selected.map((x) => (x === answer ? next : x))),
+          )}
+        </React.Fragment>
+      );
+    });
+  }
   if (k === "matrix" || k === "rank") {
     const rows = k === "matrix" ? q.rows : q.options;
     return rows.map((r, i) => {

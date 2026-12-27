@@ -1,13 +1,11 @@
 import React, { useState } from "react";
-import { Survey, Schedule } from "./forms";
+import { Survey } from "./forms";
 import {
   days,
   design,
   definition,
   lists,
-  schedule,
   types,
-  validSchedule,
 } from "../form-model";
 import { download } from "./form-results";
 
@@ -96,7 +94,7 @@ function move(items, i, j) {
   next.splice(j, 0, ...next.splice(i, 1));
   return next;
 }
-function Options({ items, set, t, label }) {
+function Options({ items, set, t, label, explain }) {
   return (
     <>
       {items.map((o, i) => (
@@ -112,18 +110,41 @@ function Options({ items, set, t, label }) {
               }
             />
           </label>
+          {explain && (
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={explain[i]}
+                aria-label={`${label} ${i + 1}: ${t("Kræv fritekst", "Require text")}`}
+                onChange={(e) =>
+                  set(
+                    items,
+                    explain.map((x, j) => (j === i ? e.target.checked : x)),
+                  )
+                }
+              />
+              {t("Kræv fritekst", "Require text")}
+            </label>
+          )}
           <button
             type="button"
             disabled={!i}
             aria-label={t("Flyt op", "Move up")}
-            onClick={() => set(move(items, i, i - 1))}
+            onClick={() =>
+              set(move(items, i, i - 1), explain && move(explain, i, i - 1))
+            }
           >
             ↑
           </button>
           <button
             type="button"
             disabled={items.length <= 2}
-            onClick={() => set(items.filter((_, j) => j !== i))}
+            onClick={() =>
+              set(
+                items.filter((_, j) => j !== i),
+                explain?.filter((_, j) => j !== i),
+              )
+            }
           >
             {t("Fjern", "Remove")}
           </button>
@@ -133,7 +154,7 @@ function Options({ items, set, t, label }) {
         <button
           type="button"
           className="secondary"
-          onClick={() => set([...items, ""])}
+          onClick={() => set([...items, ""], explain && [...explain, false])}
         >
           + {label}
         </button>
@@ -148,7 +169,6 @@ export default function Editor({ t, request, busy }) {
       title: "",
       questions: [question()],
       design,
-      settings: schedule,
       days: 90,
     });
   const [preview, show] = useState(false),
@@ -197,8 +217,8 @@ export default function Editor({ t, request, busy }) {
     ],
   );
   const invalid = t(
-    "Tjek titel, spørgsmål, unikke svarmuligheder, grænser og datoer inden udløb.",
-    "Check title, questions, unique options, limits and dates before expiry.",
+    "Tjek titel, spørgsmål, unikke svarmuligheder og talgrænser.",
+    "Check title, questions, unique options and numeric limits.",
   );
   const spec = definition(f);
   const restore = (raw) => {
@@ -246,9 +266,8 @@ export default function Editor({ t, request, busy }) {
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (!spec || !validSchedule(f.settings, Date.now() + f.days * 86400000))
-          return say(invalid);
-        request("POST", { ...spec, days: f.days, settings: f.settings });
+        if (!spec) return say(invalid);
+        request("POST", { ...spec, days: f.days });
       }}
     >
       <p>
@@ -536,6 +555,9 @@ export default function Editor({ t, request, busy }) {
                         q.options.length ? q.options : undefined,
                       ),
                       required: q.required,
+                      explain: ["choice", "multi"].includes(e.target.value)
+                        ? q.explain
+                        : undefined,
                       help: q.help,
                     })
                   }
@@ -560,7 +582,14 @@ export default function Editor({ t, request, busy }) {
               <Options
                 t={t}
                 items={q.options}
-                set={(options) => update({ options })}
+                explain={
+                  ["choice", "multi"].includes(q.type)
+                    ? (q.explain ?? q.options.map(() => false))
+                    : undefined
+                }
+                set={(options, explain = q.explain) =>
+                  update({ options, explain })
+                }
                 label={t("Svarmulighed", "Option")}
               />
             )}
@@ -614,16 +643,6 @@ export default function Editor({ t, request, busy }) {
       >
         + {t("Tilføj spørgsmål", "Add question")} ({qs.length}/15)
       </button>
-      <details>
-        <summary>
-          {t("Tidsplan og svargrænse", "Schedule and response limit")}
-        </summary>
-        <Schedule
-          t={t}
-          value={f.settings}
-          set={(settings) => change({ settings })}
-        />
-      </details>
       <label>
         {t(
           "Automatisk sletning efter oprettelse (dage)",

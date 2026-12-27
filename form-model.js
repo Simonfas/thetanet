@@ -80,6 +80,16 @@ export function definition(input, draft = false) {
     )
       return null;
     const item = { type, label, options, required, help };
+    if (q.explain !== undefined) {
+      if (
+        !["choice", "multi"].includes(type) ||
+        !Array.isArray(q.explain) ||
+        q.explain.length !== options.length ||
+        !q.explain.every((x) => typeof x === "boolean")
+      )
+        return null;
+      if (q.explain.some(Boolean)) item.explain = q.explain;
+    }
     if (type === "matrix") {
       if (!list(q.rows, draft)) return null;
       item.rows = q.rows;
@@ -134,10 +144,30 @@ export function validSchedule(s, expires) {
   );
 }
 export const blank = (v) => v === "" || (Array.isArray(v) && !v.length);
+export const optionLabel = (value) =>
+  typeof value === "string" ? value : value?.option;
+export const needsText = (q, label) => !!q.explain?.[q.options.indexOf(label)];
+function validOption(q, value) {
+  const label = optionLabel(value);
+  if (!q.options.includes(label)) return false;
+  return needsText(q, label)
+    ? typeof value === "object" &&
+        Object.keys(value).length === 2 &&
+        text(value.text, 1000)
+    : typeof value === "string";
+}
 export function accepts(q, v) {
   if (blank(v)) return q.required === false;
   const k = kind(q);
-  if (["multi", "rank", "matrix"].includes(k)) {
+  if (k === "choice") return validOption(q, v);
+  if (k === "multi")
+    return (
+      Array.isArray(v) &&
+      v.length <= q.options.length &&
+      v.every((x) => validOption(q, x)) &&
+      new Set(v.map(optionLabel)).size === v.length
+    );
+  if (["rank", "matrix"].includes(k)) {
     if (
       !Array.isArray(v) ||
       v.length > 10 ||
@@ -146,16 +176,13 @@ export function accepts(q, v) {
       return false;
     return k === "matrix"
       ? v.length === q.rows.length
-      : new Set(v).size === v.length &&
-          (k === "multi" || v.length === q.options.length);
+      : new Set(v).size === v.length && v.length === q.options.length;
   }
   if (!text(v, k === "short" ? 200 : 1000)) return false;
   switch (k) {
     case "text":
     case "short":
       return true;
-    case "choice":
-      return q.options.includes(v);
     case "yes":
       return ["yes", "no"].includes(v);
     case "time":

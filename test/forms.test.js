@@ -62,3 +62,33 @@ test("Svartyper, ufuldstændige valg og grænser", () => {
     assert.equal(accepts({ ...q, required: false }, ""), true, type);
   }
 });
+test("Fritekst knyttes til det valgte svar og valideres separat", () => {
+  const q = {
+    label: "Test",
+    type: "choice",
+    options: ["A", "Andet", "Forklar selv"],
+    explain: [false, true, true],
+    required: false,
+  };
+  const other = { option: "Andet", text: "B" };
+  const spec = (questions) => definition({ title: "Test", questions });
+  assert.deepEqual(spec([q]).questions[0].explain, q.explain);
+  assert.equal(spec([{ ...q, explain: [true] }]), null);
+  assert.equal(spec([{ ...q, type: "rank" }]), null);
+  for (const answer of ["", "A", other]) assert.ok(accepts(q, answer));
+  for (const answer of [
+    "Andet",
+    { ...other, text: " " },
+    { ...other, text: "x".repeat(1001) },
+    { ...other, option: "A" },
+    { ...other, extra: 1 },
+    null,
+  ])
+    assert.equal(accepts(q, answer), false);
+  const multi = { ...q, type: "multi" };
+  assert.ok(
+    accepts(multi, ["A", other, { option: "Forklar selv", text: "C" }]),
+  );
+  assert.equal(accepts(multi, [other, { ...other, text: "C" }]), false);
+  assert.equal(accepts(multi, ["A", "Andet"]), false);
+});

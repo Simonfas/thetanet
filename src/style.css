@@ -367,6 +367,26 @@ select {
   border-radius: 9px;
   font-weight: 400;
 }
+input[type="file"]::file-selector-button {
+  font: inherit;
+  font-weight: 600;
+  color: var(--field-text);
+  background: var(--line);
+  border: 1px solid var(--field-edge);
+  border-radius: 7px;
+  padding: 8px 12px;
+  margin-inline-end: 12px;
+  cursor: pointer;
+}
+input[type="file"]:enabled:hover::file-selector-button {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--field-bg);
+}
+input[type="file"]:disabled::file-selector-button {
+  cursor: default;
+  color: var(--muted);
+}
 input[type="color"] {
   height: 46px;
   padding: 4px;

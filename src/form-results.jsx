@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import { blank, kind } from "../form-model";
+import { blank, kind, optionLabel } from "../form-model";
+
+const optionText = (x) =>
+  typeof x === "string" ? x : `${x.option}: ${x.text}`;
 
 export function download(name, content) {
   const a = document.createElement("a");
@@ -80,6 +83,7 @@ function Summary({ q, values, t, pie, format, display }) {
     n = filled.length;
   const numeric = ["number", "slider", "emoji", "stars", "rating"].includes(k);
   const nums = numeric ? filled.map(Number).sort((a, b) => a - b) : [];
+  const explanations = q.explain ? filled.flat().filter((x) => x?.option) : [];
   const groups =
     k === "matrix"
       ? q.rows.map((r, i) => [r, filled.map((x) => x[i])])
@@ -125,8 +129,11 @@ function Summary({ q, values, t, pie, format, display }) {
             );
           const counts = keys.map(
             (x) =>
-              group.filter((v) => (Array.isArray(v) ? v.includes(x) : x === v))
-                .length,
+              group.filter((v) =>
+                Array.isArray(v)
+                  ? v.some((item) => optionLabel(item) === x)
+                  : optionLabel(v) === x,
+              ).length,
           );
           const most = keys.filter(
             (_, idx) => counts[idx] === Math.max(...counts),
@@ -164,6 +171,19 @@ function Summary({ q, values, t, pie, format, display }) {
             </div>
           );
         })}
+      {!!explanations.length && (
+        <details>
+          <summary>
+            {t("Uddybninger", "Explanations")} ({explanations.length})
+          </summary>
+          {explanations.map((x, i) => (
+            <p key={i}>
+              <strong>{x.option}: </strong>
+              {x.text}
+            </p>
+          ))}
+        </details>
+      )}
     </section>
   );
 }
@@ -179,7 +199,10 @@ export default function Results({ data, t, english, busy, act }) {
   }).format;
   function display(q, v) {
     if (blank(v)) return "";
+    if (typeof v === "string" && kind(q) !== "yes") return v;
     switch (kind(q)) {
+      case "choice":
+        return optionText(v);
       case "yes":
         return v === "yes" ? t("Ja", "Yes") : t("Nej", "No");
       case "matrix":
@@ -187,7 +210,7 @@ export default function Results({ data, t, english, busy, act }) {
       case "rank":
         return v.map((s, i) => `${i + 1}. ${s}`).join("; ");
       case "multi":
-        return v.join("; ");
+        return v.map(optionText).join("; ");
       default:
         return v;
     }
