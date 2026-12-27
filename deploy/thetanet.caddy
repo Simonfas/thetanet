@@ -1,0 +1,8 @@
+thetanet.dk {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3050
+}
+
+www.thetanet.dk {
+	redir https://thetanet.dk{uri} permanent
+}
