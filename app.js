@@ -13,6 +13,13 @@ import {
 } from "node:fs";
 import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  definition,
+  days,
+  schedule,
+  validSchedule,
+  accepts,
+} from "./form-model.js";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const dir = resolve(process.env.DATA_DIR || join(root, "data"));
@@ -56,7 +63,7 @@ app.use(
       return res.sendStatus(415);
     next();
   },
-  express.json({ limit: "64kb" }),
+  express.json({ limit: "256kb" }),
 );
 app.get("/api/info", (_, res) =>
   res.json({
@@ -80,33 +87,27 @@ for (const name of ["communities", "apps"]) {
   );
 }
 const token = () => randomBytes(24).toString("hex");
-const valid = (s, n) => typeof s === "string" && s.trim() && s.length <= n;
 const limit = (n) => rateLimit({ windowMs: 600000, limit: n });
 app.post("/api/forms", limit(15), (req, res) => {
-  const { title, questions } = req.body || {};
+  const spec = definition(req.body);
+  const retention = req.body?.days ?? 90;
+  if (!days.includes(retention)) return res.sendStatus(400);
+  const settings = { ...schedule, ...req.body?.settings };
+  const expires = Date.now() + retention * 86400000;
   if (
-    !valid(title, 120) ||
-    !Array.isArray(questions) ||
-    !questions.length ||
-    questions.length > 15 ||
-    !questions.every(
-      (q) =>
-        valid(q?.label, 200) &&
-        Array.isArray(q.options) &&
-        q.options.length !== 1 &&
-        q.options.length <= 10 &&
-        q.options.every((o) => valid(o, 100)),
-    )
+    !spec ||
+    !validSchedule(settings, expires) ||
+    Object.keys(settings).some((k) => !Object.hasOwn(schedule, k))
   )
     return res.sendStatus(400);
   const id = token(),
     key = token();
   save(join(forms, id + ".json"), {
-    title,
-    questions: questions.map(({ label, options }) => ({ label, options })),
+    ...spec,
+    settings,
     key,
     answers: [],
-    expires: Date.now() + 90 * 86400000,
+    expires,
   });
   res.json({ id, key });
 });
@@ -118,11 +119,55 @@ app.use("/api/forms/:id", limit(120), (req, res, next) => {
   const f = read(path);
   if (f.expires <= Date.now()) return res.sendStatus(404);
   const admin = req.get("Authorization") === "Bearer " + f.key;
+  f.settings ??= { ...schedule };
+  f.revision ??= 0;
+  const { closed, start, end, cap } = f.settings;
+  const available =
+    !closed &&
+    Date.now() >= start &&
+    (!end || Date.now() < end) &&
+    f.answers.length < cap &&
+    JSON.stringify(f.answers).length < 4000000;
+  if (req.method === "POST" && req.body?.action) {
+    if (!admin) return res.sendStatus(403);
+    const { action, index, revision, settings } = req.body;
+    if (revision !== f.revision) return res.sendStatus(409);
+    switch (action) {
+      case "settings":
+        if (
+          !validSchedule(settings, f.expires) ||
+          Object.keys(settings).some((k) => !Object.hasOwn(schedule, k))
+        )
+          return res.sendStatus(400);
+        f.settings = settings;
+        break;
+      case "rotate":
+        f.key = token();
+        break;
+      case "clear":
+        f.answers = [];
+        break;
+      case "remove":
+        if (!Number.isInteger(index) || index < 0 || index >= f.answers.length)
+          return res.sendStatus(400);
+        f.answers.splice(index, 1);
+        break;
+      default:
+        return res.sendStatus(400);
+    }
+    f.revision++;
+    save(path, f);
+    return res.json(action === "rotate" ? { key: f.key } : {});
+  }
   if (req.method === "GET") {
     if (req.get("Authorization") && !admin) return res.sendStatus(403);
     return res.json({
       title: f.title,
       questions: f.questions,
+      design: f.design,
+      available,
+      settings: admin ? f.settings : undefined,
+      revision: admin ? f.revision : undefined,
       expires: f.expires,
       answers: admin ? f.answers : undefined,
     });
@@ -136,14 +181,10 @@ app.use("/api/forms/:id", limit(120), (req, res, next) => {
   if (
     !Array.isArray(a) ||
     a.length !== f.questions.length ||
-    !a.every(
-      (s, i) =>
-        valid(s, 1000) &&
-        (!f.questions[i].options.length || f.questions[i].options.includes(s)),
-    )
+    !a.every((s, i) => accepts(f.questions[i], s))
   )
     return res.sendStatus(400);
-  if (f.answers.length >= 500 || JSON.stringify(f.answers).length > 4000000)
+  if (!available || JSON.stringify([...f.answers, a]).length > 4000000)
     return res.sendStatus(409);
   f.answers.push(a);
   save(path, f);
@@ -165,7 +206,10 @@ app.get(
   /^\/(?:kort|status|qr|formularer(?:\/[a-f0-9]{48})?|regler|design|katalog|om|vilkaar|privatliv)\/?$|^\/$/,
   (req, res) => {
     if (req.path !== "/" && req.path.endsWith("/")) {
-      return res.redirect(308, req.path.slice(0, -1) + req.url.slice(req.path.length));
+      return res.redirect(
+        308,
+        req.path.slice(0, -1) + req.url.slice(req.path.length),
+      );
     }
     if (req.path === "/design") {
       res.append(
@@ -173,7 +217,10 @@ app.get(
         "connect-src 'none'; form-action 'none'; img-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-src 'none'",
       );
     }
-    if (["/kort", "/katalog"].includes(req.path) || req.path.startsWith("/formularer/"))
+    if (
+      ["/kort", "/katalog"].includes(req.path) ||
+      req.path.startsWith("/formularer/")
+    )
       res.set("X-Robots-Tag", "noindex, nofollow");
     res.sendFile(join(root, "dist/index.html"));
   },
