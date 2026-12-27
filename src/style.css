@@ -246,7 +246,35 @@ article {
   position: relative;
   transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
 }
-.card:hover {
+.card.pending {
+  overflow: hidden;
+  cursor: not-allowed;
+}
+.soon-overlay {
+  position: absolute;
+  inset: 0;
+  background: #291a560a;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  padding: 18px 14px;
+  pointer-events: none;
+}
+.soon-overlay strong {
+  background: #5730b5;
+  color: white;
+  border-radius: 20px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+[data-theme="dark"] .soon-overlay {
+  background: #bb9cff0a;
+}
+[data-theme="dark"] .soon-overlay strong {
+  background: #d3bfff;
+  color: #281850;
+}
+.card:not(.pending):hover {
   border-color: #bca7ff;
   transform: translateY(-3px);
   box-shadow: 0 6px 20px #38156c0b;
@@ -572,6 +600,14 @@ canvas,
   .card {
     padding: 18px 38px 18px 80px;
   }
+  .card.pending {
+    padding-bottom: 56px;
+  }
+  .soon-overlay {
+    align-items: flex-end;
+    justify-content: flex-start;
+    padding: 0 0 14px 80px;
+  }
   .card .icon {
     position: absolute;
     left: 16px;
@@ -679,7 +715,7 @@ canvas,
 }
 [data-theme="dark"] .primary { background: #7136ed; color: white; }
 [data-theme="dark"] .primary:hover { background: #6026dc; }
-[data-theme="dark"] .card:hover { border-color: var(--accent); }
+[data-theme="dark"] .card:not(.pending):hover { border-color: var(--accent); }
 [data-theme="dark"] .om { background: #28223f; border-color: #493972; }
 [data-theme="dark"] .purple { color: #bc9dff; background: #3b2b60; }
 [data-theme="dark"] .mint { color: #68dfb9; background: #173d38; }

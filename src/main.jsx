@@ -145,6 +145,8 @@ function App() {
     ["vilkaar", terms, null, null, "", Legal],
     ["privatliv", privacy, null, null, "", Legal],
   ];
+  const comingSoon = t("Kommer snart", "Coming soon");
+  const pending = (slug) => slug === "katalog";
   const [id, title, Icon, color, desc, Page] =
     pages.find(([slug]) => slug === path.split("/")[0]) ||
     [];
@@ -213,7 +215,7 @@ function App() {
               </button>
               {menu === "tools" && (
                 <div className="popup">
-                  {pages.slice(0, 7).map(([k, name, I]) => (
+                  {pages.slice(0, 7).filter(([k]) => !pending(k)).map(([k, name, I]) => (
                     <a href={"/" + k} key={k}>
                       <I size={18} />
                       {name}
@@ -303,7 +305,14 @@ function App() {
             <section id="vaerktoejer">
               <h2>{tools}</h2>
               <div className="grid">
-                {pages.slice(0, 8).map(([slug, name, I, c, d]) => (
+                {pages.slice(0, 8).map(([slug, name, I, c, d]) => pending(slug) ? (
+                  <div className={"card pending " + slug} key={slug}>
+                    {icon(I, c)}
+                    <h3>{name}</h3>
+                    <p>{d}</p>
+                    <div className="soon-overlay"><strong>{comingSoon}</strong></div>
+                  </div>
+                ) : (
                   <a className={"card " + slug} href={"/" + slug} key={slug}>
                     <ArrowUpRight className="arrow" size={21} />
                     {icon(I, c)}
@@ -326,7 +335,7 @@ function App() {
             </div>
             {desc && !["om", "formularer", "design"].includes(id) && <p>{desc}</p>}
             <React.Suspense fallback={<p>{t("Indlæser …", "Loading …")}</p>}>
-              <Page {...{ t, id, english, info }} />
+              {pending(id) ? <h2>{comingSoon}</h2> : <Page {...{ t, id, english, info }} />}
             </React.Suspense>
           </article>
         )}
