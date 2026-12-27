@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import L from "leaflet";
+import { clusters } from "./clusters.js";
 import "leaflet/dist/leaflet.css";
 import { Copy } from "./forms";
 
@@ -170,7 +171,10 @@ export function Directory({ t, id, english }) {
   const map = id === "kort";
   const data = useFeed(map ? "communities" : "apps");
   const [search, filter] = useState("");
-  const [selectedGroup, selectGroup] = useState(null);
+  const pendingLink = t(
+    "Linket er på vej. Jeg arbejder alene på projektet, så det tager lidt tid at få alle links på plads.",
+    "The link is coming. I’m working on this project on my own, so it takes a little time to add all the links.",
+  );
   const [listOpen, setListOpen] = useState(false);
   const [category, choose] = useState("");
   const node = useRef();
@@ -178,7 +182,6 @@ export function Directory({ t, id, english }) {
   const rows = data?.filter(
     (d) =>
       (!category || d.category === category) &&
-      (!map || !selectedGroup || d.title === selectedGroup) &&
       [d.title, d.description, d.en]
         .join(" ")
         .toLowerCase()
@@ -205,20 +208,11 @@ export function Directory({ t, id, english }) {
     if (!map) return;
     const view = markers.current;
     const layer = L.layerGroup().addTo(view);
-    const locations = new Map();
-    for (const item of rows ?? []) {
-      if (!Number.isFinite(item.lat) || !Number.isFinite(item.lng)) continue;
-      const key = `${item.lat},${item.lng}`;
-      if (!locations.has(key)) locations.set(key, []);
-      locations.get(key).push(item);
-    }
-    function choices(item) {
-      const point = view.latLngToLayerPoint(item);
-      const group = [...locations.values()].flatMap((entries) =>
-        point.distanceTo(view.latLngToLayerPoint(entries[0])) <= 21 ? entries : [],
-      );
+    function choices(group, marker) {
       const content = document.createElement("div");
       content.className = "group-choices";
+      const notice = document.createElement("div");
+      notice.setAttribute("role", "status");
       if (group.length > 1) {
         const heading = document.createElement("strong");
         heading.textContent = t("Vælg gruppe", "Choose a group");
@@ -233,38 +227,55 @@ export function Directory({ t, id, english }) {
         } else if (group.length > 1) {
           title.type = "button";
           title.onclick = () => {
-            selectGroup(entry.title);
-            setListOpen(true);
-            filter(entry.title);
+            title.after(notice);
+            notice.textContent = pendingLink;
+            marker.getPopup().update();
+            notice.scrollIntoView({ block: "nearest" });
           };
         }
         title.textContent = entry.title;
         content.append(title);
+        if (!entry.url && group.length === 1) {
+          notice.textContent = pendingLink;
+          content.append(notice);
+        }
       }
       return content;
     }
-    for (const [item] of locations.values()) {
-      L.circleMarker([item.lat, item.lng], {
-        radius: 9,
-        color: "#fff",
-        fillColor: "#6e31ff",
-        fillOpacity: 1,
-      })
-        .bindPopup(() => choices(item), { maxHeight: 240 })
+    function draw() {
+      layer.clearLayers();
+      for (const { group } of clusters(rows ?? [], (item) => view.project(item))) {
+        const item = group[0];
+        const count = group.length;
+        const size = count > 1 ? 36 : 21;
+        const marker = L.marker([item.lat, item.lng], {
+          title: count > 1 ? `${count} ${t("grupper", "groups")}` : item.title,
+          icon: L.divIcon({
+            className: "group-marker",
+            iconSize: [size, size],
+            popupAnchor: [0, -size / 2],
+            html: count > 1 ? String(count) : "",
+          }),
+        });
+        marker.bindPopup(choices(group, marker), { maxHeight: 240 })
         .on("popupopen", ({ popup }) => {
           const close = popup.getElement().querySelector(".leaflet-popup-close-button");
           close?.setAttribute("aria-label", t("Luk", "Close"));
           close?.setAttribute("title", t("Luk", "Close"));
         })
         .addTo(layer);
+      }
     }
+    draw();
+    view.on("zoomend", draw);
     const close = () => view.closePopup();
     view.on("zoomstart", close);
     return () => {
       view.off("zoomstart", close);
+      view.off("zoomend", draw);
       layer.remove();
     };
-  }, [map, data, search, category, english, selectedGroup]);
+  }, [map, data, search, category, english, pendingLink]);
   return (
     <>
       {data?.length > 0 && (
@@ -274,7 +285,6 @@ export function Directory({ t, id, english }) {
             type="search"
             value={search}
             onChange={(e) => {
-              selectGroup(null);
               setListOpen(Boolean(e.target.value.trim()));
               filter(e.target.value);
             }}
@@ -294,7 +304,15 @@ export function Directory({ t, id, english }) {
           </select>
         </label>
       )}
-      {map && <div className="map" ref={node} />}
+      {map && (
+        <>
+          <p>{t(
+            "Ikke alle grupper er på kortet endnu. Det tager tid at få dem alle med, så jeg tilføjer løbende flere.",
+            "Some groups are still missing from the map. Adding them all takes time, so I’m adding more as I go.",
+          )}</p>
+          <div className="map" ref={node} />
+        </>
+      )}
       {!data && <Loading {...{ data, t }} />}
       {rows?.length === 0 && (
         <p>
@@ -325,11 +343,16 @@ export function Directory({ t, id, english }) {
       )}
       <div id={map ? "community-list" : undefined} hidden={map && !listOpen}>
       {rows?.map((d, i) => (
-        <div className="box" key={i}>
+        <div className="box" key={map ? d.title : i}>
           {d.url ? (
             <a href={d.url} rel="noreferrer" target="_blank">
               {d.title} ↗
             </a>
+          ) : map ? (
+            <details>
+              <summary><strong>{d.title}</strong></summary>
+              <p>{pendingLink}</p>
+            </details>
           ) : <strong>{d.title}</strong>}
           {(d.description || (english && d.en)) && <p>{(english && d.en) || d.description}</p>}
         </div>

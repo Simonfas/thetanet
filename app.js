@@ -76,7 +76,11 @@ app.get("/api/status", (_, res) => res.json(read(file("status"))));
 for (const name of ["communities", "apps"]) {
   app.get("/api/" + name, (_, res) =>
     res.json(
-      read(file(name)).map(
+      read(file(name)).flatMap((entry) =>
+        name === "communities" && Array.isArray(entry.groups)
+          ? entry.groups.map((group) => ({ ...group, lat: entry.lat, lng: entry.lng }))
+          : [entry],
+      ).map(
         ({ title, url, description, en, lat, lng, category }) => {
           const pending = name === "communities" && url === "";
           if (!pending && !/^https:\/\//i.test(url)) throw Error("Invalid URL");

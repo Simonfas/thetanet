@@ -95,6 +95,21 @@ Redigér filerne som UTF-8 i `DATA_DIR` (standard `data/`). De indeholder hver e
 
 `communities.json`: Brug `"url": ""` indtil gruppen har et HTTPS-link. Med `"lat": null, "lng": null` vises gruppen kun i søgelisten. Grupper med samme koordinater deler en markør.
 
+Flere grupper kan dele én placering. Tilføj nye grupper i byens `groups`-liste. Enkeltgrupper kan stadig stå direkte i filen.
+
+```json
+{
+  "lat": 55.592,
+  "lng": 12.672,
+  "groups": [
+    {"title": "Dragør", "url": ""},
+    {"title": "Dragør Nyt", "url": ""}
+  ]
+}
+```
+
+Tallet i en cirkel viser antal grupper efter filtrering. Klik for at se listen, eller zoom ind for at adskille nærliggende placeringer.
+
 ```json
 [
   {
