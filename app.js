@@ -1,6 +1,7 @@
 import express from "express";
 import { createMapFeed } from "./theta-map.js";
 import { createLogFeed } from "./theta-log.js";
+import { createLiveFeed } from "./theta-live.js";
 import { renderDocument } from "./seo.js";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
@@ -199,6 +200,13 @@ app.get("/api/rss/:feed", (req, res) => {
 const mapFeed = createMapFeed();
 const logFeed = createLogFeed();
 app.get("/api/log", async (_, res) => res.json(await logFeed()));
+const liveFeed = createLiveFeed({
+  store: {
+    read: () => (existsSync(file("live")) ? read(file("live")) : []),
+    write: (rows) => save(file("live"), rows),
+  },
+});
+app.get("/api/live/groups", async (_, res) => res.json(await liveFeed()));
 app.get("/api/map", async (_, res) => {
   res.json(
     process.env.MAP_SOURCE === "local" ? { local: true } : await mapFeed(),
@@ -353,7 +361,7 @@ app.use(express.static(join(root, "dist"), {
 }));
 let htmlTemplate;
 app.get(
-  /^\/(?:kort|status|log|rss|qr|formularer(?:\/[a-f0-9]{48})?|regler|design|billede|tema|katalog|om|vilkaar|privatliv)\/?$|^\/$/,
+  /^\/(?:kort|status|log|rss|qr|formularer(?:\/[a-f0-9]{48})?|regler|design|billede|tema|live|katalog|om|vilkaar|privatliv)\/?$|^\/$/,
   (req, res) => {
     if (req.path !== "/" && req.path.endsWith("/")) {
       return res.redirect(

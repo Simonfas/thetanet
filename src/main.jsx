@@ -11,6 +11,7 @@ import {
   ScrollText,
   Palette,
   Paintbrush,
+  TrendingUp,
   Blocks,
   Heart,
   Globe,
@@ -35,6 +36,7 @@ const ThetaRSS = loadTool("ThetaRSS");
 const Design = React.lazy(() => import("./design/Editor"));
 const Photo = React.lazy(() => import("./Photo"));
 const ThetaTema = React.lazy(() => import("./ThetaTema"));
+const ThetaLive = React.lazy(() => import("./ThetaLive"));
 const ThetaLog = React.lazy(() => import("./ThetaLog"));
 const Forms = React.lazy(() => import("./forms"));
 import SeoGuide from "./SeoGuide";
@@ -157,6 +159,9 @@ function App() {
     ["tema", "ThetaTema", Paintbrush, "pink",
       t("Lav et sjovt tema til Theta med farver til lys og mørk tilstand.",
         "Make a fun Theta theme with colours for light and dark mode."), ThetaTema],
+    ["live", "ThetaLive", TrendingUp, "teal",
+      t("Se hvor mange grupper der er på Theta, med vækst og milepæle.",
+        "See how many groups Theta has, with growth and milestones."), ThetaLive],
     ["rss", "ThetaRSS", Rss, "orange",
       t("Følg drift, værktøjer og udviklingen af Theta i din RSS-læser.",
         "Follow Theta service status, tools and development in your feed reader."),

@@ -136,6 +136,10 @@ Nye designs starter som gruppebanner (1800 × 600). Gruppebanner (3:1), begivenh
 - Projektfiler indeholder **også skjulte lag og ubeskårne billeder**. Del kun det eksporterede billede, hvis du vil holde dem private. Projektgrænser: 100 MiB, 500 lag, 100 billeder og 60 megapixel samlet. Browserens hukommelse kan begrænse store projekter yderligere.
 - Skrifttyperne Inter, Montserrat, Nunito, Roboto Slab og Playfair Display leveres via Fontsource under SIL Open Font License. Se `public/licenses/`.
 
+## ThetaLive
+
+**ThetaLive** (`/live`) viser antallet af grupper på Theta, samme tal som Grupper-siden bruger: `https://app.theta.dk/api/v1/group-count`, og heraf offentlige via `?public=true`. Serveren henter tallene højst hvert minut via `/api/live/groups`. Der gemmes kun de to samlede antal i `data/live.json`: én måling i timen de første 35 dage og derefter én pr. dag i op til to år. Ingen personer, grupper, IP-adresser eller browseroplysninger gemmes. Prognoser bygges på de seneste 14 dage og vises først efter mindst tre dages målinger. Kodestedet er `theta-live.js`, `src/live-model.js` og `src/ThetaLive.jsx`; tests ligger i `test/theta-live.test.js` og `test/live-model.test.js`.
+
 ## ThetaTema og ThetaNet Extension
 
 **ThetaTema** (`/tema`) laver et tema til Theta med seks farver for lys og mørk tilstand. Siden udleder Thetas temavariabler (`--background`, `--surface`, `--primary`, `--accent`, `--border` m.fl.) og kontrollerer tekst (4,5:1) og kanter (3:1). Temaet laves, vises og gemmes kun i browseren. Det hentes som `.thetatema.json`, kan åbnes igen, eller sendes med `window.postMessage` til udvidelsen. Kodestedet er `src/tema-model.js` og `src/ThetaTema.jsx`; tests ligger i `test/tema-model.test.js`.

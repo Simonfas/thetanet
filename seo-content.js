@@ -159,6 +159,25 @@ export const sitePages = {
       ]),
     ],
   },
+  "/live": {
+    tool: true,
+    name: ["ThetaLive", "ThetaLive"],
+    title: ["ThetaLive - grupper på Theta", "ThetaLive - groups on Theta"],
+    description: [
+      "Se hvor mange grupper der er på Theta, heraf offentlige, med vækst over tid, milepæle og et estimat over udviklingen. Et uofficielt værktøj fra ThetaNet.",
+      "See how many groups Theta has, including public ones, with growth over time, milestones and an estimate of the trend. An unofficial tool from ThetaNet.",
+    ],
+    guide: [
+      section(["Tallene og hvor de kommer fra", "The numbers and where they come from"], [
+        "ThetaLive viser antallet af synlige grupper og offentlige grupper fra Thetas API, samme tal som Grupper-siden bruger. Serveren henter tallene højst hvert minut og gemmer de samlede antal én gang i timen. Der gemmes ingen personer, grupper eller indhold.",
+        "ThetaLive shows the number of visible groups and public groups from Theta's API, the same figures the Groups page uses. The server fetches the counts at most once a minute and stores the totals once an hour. No people, groups or content are stored.",
+      ]),
+      section(["Vækst, milepæle og prognoser", "Growth, milestones and forecasts"], [
+        "Historikken starter, når ThetaLive tages i brug, så grafen og væksttallene kun dækker den tid, der er målt. Prognoser bygges på de seneste 14 dage og er et skøn, ikke en garanti.",
+        "History starts when ThetaLive goes live, so the graph and growth figures only cover the time measured. Forecasts use the last 14 days and are estimates, not guarantees.",
+      ]),
+    ],
+  },
   "/tema": {
     tool: true, index: false,
     name: ["ThetaTema", "ThetaTheme"],
@@ -280,8 +299,8 @@ export const sitePages = {
     ],
     guide: [
       section(["Lokal behandling og nødvendige data", "Local processing and necessary data"], [
-        "Billeder, design, QR-koder og grupperegler behandles i browseren. Designs, du selv gemmer i ThetaDesign, ligger kun i browserens lager. Temaer i ThetaTema laves i browseren og gemmes kun, når du henter filen eller sender temaet til ThetaNet Extension. Sprog og tema gemmes lokalt som præferencer. Delte formularer og svar gemmes krypteret på serveren og udløber efter den valgte periode. Fritekst kan indeholde personoplysninger.",
-        "Images, designs, QR codes and group rules are processed in the browser. Designs you save in ThetaDesign stay only in browser storage. ThetaTema themes are made in the browser and kept only when you download the file or send the theme to the ThetaNet Extension. Language and theme are stored locally as preferences. Shared forms and responses are stored encrypted on the server and expire after the chosen period. Free text may contain personal data.",
+        "Billeder, design, QR-koder og grupperegler behandles i browseren. Designs, du selv gemmer i ThetaDesign, ligger kun i browserens lager. Temaer i ThetaTema laves i browseren og gemmes kun, når du henter filen eller sender temaet til ThetaNet Extension. Sprog og tema gemmes lokalt som præferencer. Delte formularer og svar gemmes krypteret på serveren og udløber efter den valgte periode. Fritekst kan indeholde personoplysninger. ThetaLive henter gruppetallene på serveren og gemmer kun de samlede antal én gang i timen.",
+        "Images, designs, QR codes and group rules are processed in the browser. Designs you save in ThetaDesign stay only in browser storage. ThetaTema themes are made in the browser and kept only when you download the file or send the theme to the ThetaNet Extension. Language and theme are stored locally as preferences. Shared forms and responses are stored encrypted on the server and expire after the chosen period. Free text may contain personal data. ThetaLive fetches the group counts on the server and stores only the totals once an hour.",
       ]),
       section(["Eksterne tjenester og dine valg", "External services and your choices"], [
         "ThetaNet bruger ingen cookies, annoncer eller analyseværktøjer. Serveren behandler forbindelsesoplysninger for at levere tjenesten og begrænse misbrug. OpenStreetMap indlæses først efter tilvalg; eksterne links besøges, når du åbner dem. Den fulde politik beskriver formål, opbevaring og dine rettigheder.",
