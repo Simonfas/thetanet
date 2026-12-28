@@ -424,6 +424,18 @@ textarea {
   line-height: 1.5;
   min-height: 100px;
 }
+.feed-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  margin-block: 16px;
+  overflow-wrap: anywhere;
+}
+.feed-row button {
+  max-width: 10rem;
+  white-space: normal;
+}
 .row {
   flex-wrap: wrap;
   gap: 12px;

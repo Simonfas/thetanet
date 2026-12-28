@@ -2,6 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createMapFeed } from "../theta-map.js";
 
+test("map rejects oversized upstream pages", async () => {
+  const load = createMapFeed(async () => Response.json({
+    data: Array(101).fill({slug:"sample",name:"Sample",point:{lat:55,lng:10}}),
+    page:{hasMore:false},
+  }));
+  assert.deepEqual(await load(), {local:true});
+});
+
 test("map shares downloads, follows cursors and only returns map fields", async () => {
   let calls = 0;
   const load = createMapFeed(async (url) => {

@@ -3,6 +3,17 @@ import { readFileSync } from "node:fs";
 const locations = JSON.parse(readFileSync(new URL("./theta-locations.json", import.meta.url), "utf8"));
 const hour = 3600000;
 
+async function pageData(response) {
+  const chunks = [];
+  let bytes = 0;
+  for await (const chunk of response.body) {
+    bytes += chunk.length;
+    if (bytes > 4 * 1024 * 1024) throw Error("Map response too large");
+    chunks.push(chunk);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+}
+
 async function download(request, areas = false) {
   const signal = AbortSignal.timeout(60000);
   const groups = new Map();
@@ -13,16 +24,16 @@ async function download(request, areas = false) {
   while (cursors.size < 100) {
     const response = await request(url.href, { signal, redirect: "error" });
     if (!response.ok) throw Error("Map unavailable");
-    const { data, page } = await response.json();
-    if (!Array.isArray(data) || typeof page?.hasMore !== "boolean")
+    const { data, page } = await pageData(response);
+    if (!Array.isArray(data) || data.length > 100 || typeof page?.hasMore !== "boolean")
       throw Error("Invalid page");
     for (const { name, slug, point, baseLocation } of data) {
-      const area = areas && !point && locations[baseLocation];
+      const area = areas && !point && typeof baseLocation === "string" && Object.hasOwn(locations,baseLocation) && locations[baseLocation];
       if (areas && !area) continue;
       const lat = area ? area.lat : point?.lat;
       const lng = area ? area.lon : point?.lng;
-      if (typeof name !== "string" || !name.trim() ||
-          typeof slug !== "string" || !slug || /[/.?#\\]/.test(slug) ||
+      if (typeof name !== "string" || !name.trim() || name.length > 512 ||
+          typeof slug !== "string" || !slug || slug.length > 512 || /[/.?#\\]/.test(slug) ||
           !Number.isFinite(lat) || Math.abs(lat) > 90 ||
           !Number.isFinite(lng) || Math.abs(lng) > 180) continue;
       groups.set(slug, {
@@ -36,7 +47,7 @@ async function download(request, areas = false) {
     }
     if (!page.hasMore && (groups.size || (areas && !data.length))) return groups;
     const cursor = page.nextCursor;
-    if (!page.hasMore || typeof cursor !== "string" || !cursor || cursors.has(cursor))
+    if (!page.hasMore || typeof cursor !== "string" || !cursor || cursor.length > 4096 || cursors.has(cursor))
       throw Error("Incomplete map");
     cursors.add(cursor);
     url.searchParams.set("cursor", cursor);

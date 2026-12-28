@@ -321,7 +321,7 @@ export function Survey({ data, t, submit, busy }) {
     </form>
   );
 }
-function Admin({ data, t, request, busy, english }) {
+function Admin({ data, t, request, busy, english, adminKey }) {
   const [settings, set] = useState(data.settings),
     [qr, image] = useState(""),
     [now, tick] = useState(Date.now);
@@ -358,7 +358,7 @@ function Admin({ data, t, request, busy, english }) {
                 "Privat administrationslink – gem det sikkert",
                 "Private admin link – save securely",
               ),
-              location.href,
+              share + "#" + adminKey,
             ],
           ].map(([label, url]) => (
             <div key={url}>
@@ -366,6 +366,7 @@ function Admin({ data, t, request, busy, english }) {
                 {label}
                 <input
                   readOnly
+                  autoComplete="off"
                   value={url}
                   onFocus={(e) => e.target.select()}
                 />
@@ -373,6 +374,8 @@ function Admin({ data, t, request, busy, english }) {
               <Copy t={t} value={url} />
             </div>
           ))}
+          <p>{t("Gem det private link nu. Adresselinjen viser kun deltagerlinket. Brug det private link igen efter genindlæsning.",
+            "Save the private link now. The address bar only shows the participant link. Reopen the private link after refreshing.")}</p>
           <details>
             <summary>QR · {t("Deltagerlink", "Participant link")}</summary>
             {qr && (
@@ -478,18 +481,23 @@ export default function Forms({ t, english }) {
     [error, fail] = useState(false),
     [busy, wait] = useState(false),
     [done, finish] = useState(false);
-  const id = location.pathname.split("/")[2],
-    key = location.hash.slice(1);
-  async function request(method, body, copy = false) {
+  const [id, setId] = useState(location.pathname.split("/")[2]);
+  const [key, setKey] = useState(() => id ? location.hash.slice(1) : "");
+  const [created, setCreated] = useState(false);
+  async function request(method, body, copy = false, target = id, secret = key) {
     wait(true);
     fail(false);
     try {
-      const create = !id || copy;
-      const r = await fetch("/api/forms" + (create ? "" : "/" + id), {
+      const create = !target || copy;
+      if (!create && secret && !/^[a-f0-9]{48}$/.test(secret)) throw Error();
+      const r = await fetch("/api/forms" + (create ? "" : "/" + target), {
         method,
+        cache: "no-store",
+        redirect: "error",
+        referrerPolicy: "no-referrer",
         headers: {
           "Content-Type": "application/json",
-          ...(!create && key ? { Authorization: "Bearer " + key } : {}),
+          ...(!create && secret ? { Authorization: "Bearer " + secret } : {}),
         },
         body: JSON.stringify(body),
       });
@@ -497,12 +505,16 @@ export default function Forms({ t, english }) {
       if (method === "GET") load(await r.json());
       else if (create) {
         const f = await r.json();
-        location.assign("/formularer/" + f.id + "#" + f.key);
+        history.pushState(null, "", "/formularer/" + f.id);
+        load(null);
+        setId(f.id);
+        setKey(f.key);
+        setCreated(true);
+        await request("GET", undefined, false, f.id, f.key);
       } else if (body?.action) {
         const f = await r.json();
-        if (f.key) history.replaceState(null, "", "#" + f.key);
-        if (f.key) location.reload();
-        else await request("GET");
+        if (f.key) setKey(f.key);
+        await request("GET", undefined, false, target, f.key || secret);
       } else finish(true);
     } catch {
       fail(true);
@@ -511,11 +523,20 @@ export default function Forms({ t, english }) {
     }
   }
   useEffect(() => {
-    if (!id) return;
-    request("GET");
+    if (id) {
+      if (location.hash) history.replaceState(null, "", location.pathname);
+      request("GET");
+    }
     const reload = () => location.reload();
+    const restore = e => { if (e.persisted) reload(); };
+    window.addEventListener("pageshow", restore);
+    window.addEventListener("popstate", reload);
     window.addEventListener("hashchange", reload);
-    return () => window.removeEventListener("hashchange", reload);
+    return () => {
+      window.removeEventListener("pageshow", restore);
+      window.removeEventListener("popstate", reload);
+      window.removeEventListener("hashchange", reload);
+    };
   }, []);
   const props = { data, t, english, busy, request };
   return (
@@ -523,10 +544,16 @@ export default function Forms({ t, english }) {
       {error && (
         <p role="alert">
           {t(
-            "Handlingen mislykkedes. Tjek link, tidsplan og grænser. Opdater ved samtidige ændringer.",
-            "Action failed. Check link, schedule and limits. Refresh after concurrent changes.",
+            "Handlingen mislykkedes. Tjek link, tidsplan og grænser. Brug det private link for at åbne administrationen igen.",
+            "Action failed. Check link, schedule and limits. Use the private link to reopen administration.",
           )}
         </p>
+      )}
+      {error && created && !data && (
+        <label>{t("Gem det private link før du prøver igen", "Save the private link before retrying")}
+          <input readOnly autoComplete="off" value={location.origin + location.pathname + "#" + key}
+            onFocus={e => e.target.select()} />
+        </label>
       )}
       {done ? (
         <h2>
@@ -545,7 +572,7 @@ export default function Forms({ t, english }) {
             {new Date(data.expires).toLocaleString(english ? "en-GB" : "da-DK")}
           </p>
           {data.answers ? (
-            <Admin {...props} />
+            <Admin {...props} adminKey={key} />
           ) : data.available ? (
             <Survey
               {...props}

@@ -182,6 +182,7 @@ export function Directory({ t, id, english }) {
     "The link is coming. I’m working on this project on my own, so it takes a little time to add all the links.",
   );
   const [listOpen, setListOpen] = useState(false);
+  const [tiles, allowTiles] = useState(false);
   const [category, choose] = useState("");
   const node = useRef();
   const markers = useRef();
@@ -204,7 +205,7 @@ export function Directory({ t, id, english }) {
     return `${entry.title} · ${t("Omtrentligt område", "Approximate area")} (${type}): ${entry.area}`;
   }
   useEffect(() => {
-    if (!map) return;
+    if (!map || !tiles) return;
     const view = L.map(node.current, { zoomControl: false }).setView(
       [56.12, 10.6],
       6,
@@ -226,9 +227,9 @@ export function Directory({ t, id, english }) {
     }).addTo(view);
     markers.current = view;
     return () => view.remove();
-  }, [map, english]);
+  }, [map, tiles, english]);
   useEffect(() => {
-    if (!map) return;
+    if (!map || !tiles) return;
     const view = markers.current;
     const layer = L.layerGroup().addTo(view);
     function choices(group, marker) {
@@ -347,7 +348,7 @@ export function Directory({ t, id, english }) {
       view.off("moveend", draw);
       layer.remove();
     };
-  }, [map, data, search, category, english, pendingLink]);
+  }, [map, tiles, data, search, category, english, pendingLink]);
   return (
     <>
       {data?.length > 0 && (
@@ -386,7 +387,13 @@ export function Directory({ t, id, english }) {
               )}
             </p>
           )}
-          <div className="map" ref={node} />
+          {tiles ? <div className="map" ref={node} /> :
+            <div className="box">
+              <p>{t("Du kan søge i gruppelisten uden kort. Indlæser du kortet, modtager OpenStreetMap din IP-adresse, browseroplysninger, webstedets domæne og kortområdet.",
+                "You can search the group list without a map. Loading the map shares your IP address, browser details, site domain and map area with OpenStreetMap.")}</p>
+              <button className="primary" onClick={() => allowTiles(true)}>{t("Indlæs kort", "Load map")}</button>
+            </div>}
+          {tiles && <button className="secondary" onClick={() => allowTiles(false)}>{t("Skjul kort", "Hide map")}</button>}
           {rows?.some((entry) => entry.area) && (
             <small>
               {t(
@@ -564,9 +571,11 @@ export function Status({ t, english }) {
           ))}
         </div>
         <p>
-          <a href={"/api/status/rss" + lang}>
+          <a href={"/api/status/rss" + lang} target="_blank" rel="noopener noreferrer">
             RSS · {t("Driftsforstyrrelser", "Disruptions")}
-          </a>
+          </a>{" · "}
+          <a href="/rss#rss">{t("Sådan læser du feedet", "How to read the feed")}</a>
+          {" · "}<a href="/rss">ThetaRSS</a>
         </p>
         <details>
           <summary>{t("Integrér statusbadge", "Embed status badge")}</summary>
@@ -626,15 +635,52 @@ export function Status({ t, english }) {
   );
 }
 
-export function Legal({ t, id, info }) {
+export function ThetaRSS({ t, english }) {
+  function feed(path, label) {
+    const url = path.startsWith("/")
+      ? location.origin + path + (english ? "?lang=en" : "")
+      : "https://github.com/osogdata/theta/" + path + ".atom";
+    return (
+      <div className="feed-row" key={url}>
+        <a href={url} target="_blank" rel="noopener noreferrer">{label} ↗</a>
+        <Copy t={t} value={url} />
+      </div>
+    );
+  }
   return (
     <>
-      {id === "om" ? (
+      <p>{t("Kopiér et link, og indsæt det som et nyt abonnement i din RSS-læser. Du kan vælge flere feeds.",
+        "Copy a link and add it as a new subscription in your feed reader. You can subscribe to multiple feeds.")}</p>
+      <h2>ThetaStatus · RSS</h2>
+      <p>{t("Vi tjekker forsiden på app.theta.dk cirka hvert 30. minut. ",
+        "We check the app.theta.dk homepage about every 30 minutes. ")}
+        <a href="#rss">{t("Sådan læser du driftsmeldingerne", "How to read status updates")}</a>
+      </p>
+      {feed("/api/status/rss", t("Driftsforstyrrelser og genoprettelser", "Disruptions and recoveries"))}
+      {feed("/api/rss/nedbrud", t("Kun nye driftsforstyrrelser", "Disruption starts only"))}
+      {feed("/api/rss/genoprettet", t("Kun genoprettet drift", "Recoveries only"))}
+      {feed("/api/rss/langsom", t("Svartider på mindst 3 sekunder", "Responses taking at least 3 seconds"))}
+      {feed("/api/rss/maalinger", t("Alle målinger med svartid", "All checks with response times"))}
+      <h2>{t("ThetaKatalog", "ThetaApps")} · RSS</h2>
+      {feed("/api/rss/katalog", t("Værktøjer og integrationer til Theta", "Tools and integrations for Theta"))}
+      <h2>GitHub · Atom</h2>
+      <p>{t("Disse feeds fra Thetas kodeprojekt kræver en læser med Atom-understøttelse. Når du åbner eller følger dem, kontakter browseren eller læseren GitHub.",
+        "These feeds from Theta’s code repository require an Atom-compatible reader. Opening or subscribing to them connects your browser or reader to GitHub.")}</p>
+      {feed("releases", t("Udgivelser", "Releases"))}
+      {feed("tags", t("Nye Git-tags", "New Git tags"))}
+      {feed("commits/main", t("Kodeændringer på main", "Commits on main"))}
+      <FeedGuide t={t} />
+    </>
+  );
+}
+
+function AboutIntro({ t }) {
+  return (
         <>
           <p>
             {t(
-              "ThetaNet er en uofficiel samling af gratis værktøjer til fællesskaber på Theta. Du kan bruge dem uden profil, reklamer eller tredjepartscookies. Vi sælger hverken produkter eller data.",
-              "ThetaNet is an unofficial collection of free tools for Theta communities. No account, ads or third-party cookies. We sell neither products nor data.",
+              "ThetaNet er et uofficielt fællesskabsprojekt med ni gratis værktøjer til dig, der bruger Theta. Alle værktøjer findes på dansk og engelsk og kan bruges uden login.",
+              "ThetaNet is an unofficial community project offering nine free tools for people who use Theta. All tools are available in Danish and English, with no sign-in required.",
             )}
           </p>
           <p>
@@ -643,11 +689,85 @@ export function Legal({ t, id, info }) {
               "ThetaNet operates independently of Os & Data FMBA, the owner of Theta.",
             )}
           </p>
-          <h2>{t("Åben kildekode", "Open source")}</h2>
+          <h2>{t("Hvad kan du bruge ThetaNet til?", "What can you do with ThetaNet?")}</h2>
+          <ul>
+            <li>
+              {t("Find lokale fællesskaber på ", "Find local communities on ")}
+              <a href="/kort">{t("ThetaKort", "ThetaMap")}</a>
+              {t(", og udforsk robotter og integrationer i ", " and explore bots and integrations in ")}
+              <a href="/katalog">{t("ThetaKatalog", "ThetaApps")}</a>.
+            </li>
+            <li>
+              {t("Skriv gruppens regler med ", "Write group rules with ")}
+              <a href="/regler">{t("ThetaRegler", "ThetaRules")}</a>
+              {t(", og spørg medlemmerne om deres mening med ", " and ask members for feedback with ")}
+              <a href="/formularer">{t("ThetaFormularer", "ThetaForms")}</a>.
+            </li>
+            <li>
+              {t("Redigér billeder i ", "Edit photos in ")}
+              <a href="/billede">ThetaBillede</a>
+              {t(", lav et banner i ", ", design a banner in ")}
+              <a href="/design">ThetaDesign</a>
+              {t(", og del et link til gruppen med ", " and share a link to your group with ")}
+              <a href="/qr">ThetaQR</a>.
+            </li>
+            <li>
+              {t("Se, om Thetas forside svarer, på ", "Check whether the Theta homepage is responding with ")}
+              <a href="/status">ThetaStatus</a>
+              {t(", eller følg driften i din RSS-læser med ", " or follow service updates in your feed reader with ")}
+              <a href="/rss">ThetaRSS</a>.
+            </li>
+          </ul>
+          <h2>{t("Privatliv", "Privacy")}</h2>
+          <p>
+            {t(
+              "Vi bruger ingen cookies, annoncer eller analyseværktøjer og sælger ingen data. Billeder, design, QR-koder og grupperegler behandles i din browser. Formularer og svar gemmes krypteret på serveren. ",
+              "We use no cookies, ads or analytics and sell no data. Your browser processes images, designs, QR codes and group rules locally. Forms and responses are stored encrypted on the server. ",
+            )}
+            <a href="/privatliv">{t("Læs privatlivspolitikken", "Read the privacy policy")}</a>.
+          </p>
+        </>
+      );
+}
+
+function FeedGuide({ t }) {
+  return (
+        <>
+          <h2 id="rss">{t("Er Theta nede?", "Is Theta down?")}</h2>
+          <p>
+            {t("Tjek den seneste måling på ", "Check the latest result on ")}
+            <a href="/status">ThetaStatus</a>
+            {t(
+              ". Vi tester kun forsiden på app.theta.dk. Login og andre funktioner kan stadig være ramt, selv om forsiden svarer.",
+              ". We only check the homepage at app.theta.dk. Sign-in and other features may still be affected even if the homepage responds.",
+            )}
+          </p>
+          <p>
+            {t(
+              "Vælg »Driftsforstyrrelser og genoprettelser«, og se efter disse ord i den nyeste overskrift:",
+              "Choose “Disruptions and recoveries” and look for these words in the latest headline:",
+            )}
+          </p>
+          <ul>
+            <li><strong>{t("I gang", "Ongoing")}</strong> – {t("Seneste måling viste en fejl eller intet svar.", "The latest check returned an error or no response.")}</li>
+            <li><strong>{t("Genoprettet", "Recovered")}</strong> – {t("Forsiden svarede normalt igen. Prøv at genindlæse Theta.", "The homepage responded normally again. Try reloading Theta.")}</li>
+            <li><strong>{t("Ukendt afslutning", "Unknown end")}</strong> – {t("Der mangler målinger, så vi ved ikke, hvornår fejlen ophørte.", "A gap in checks means we can’t tell when the issue ended.")}</li>
+          </ul>
+        </>
+  );
+}
+
+export function Legal({ t, id, info }) {
+  return (
+    <>
+      {id === "om" ? (
+        <>
+          <AboutIntro t={t} />
+          <h2>{t("Sådan kan du bidrage", "How to contribute")}</h2>
           <p>
             {t(
               "ThetaNets egen kode er udgivet under MIT-licensen. Du kan bidrage med kode eller foreslå et fællesskab til kortet eller et værktøj til kataloget.",
-              "ThetaNet’s own code is released under the MIT license. Contribute code or suggest a community or app for the directory.",
+              "ThetaNet’s own code is released under the MIT license. You can contribute code, suggest a community for the map or recommend a tool for the directory.",
             )}
           </p>
           {info.repo && (
@@ -688,6 +808,10 @@ export function Legal({ t, id, info }) {
       ) : (
         <>
           <h2>{t("Data og formål", "Data and purposes")}</h2>
+          <p>{t(
+            "ThetaBillede behandler billeder i browserens hukommelse. Hverken billeder, filnavne eller metadata sendes til serveren. Du kan hente en lokal kopi uden originalens metadata.",
+            "ThetaBillede processes images in browser memory. Images, filenames and metadata are never sent to the server. You can download a local copy without the original metadata.",
+          )}</p>
           <p>
             {t(
               "Vi bruger ingen cookies, annoncer eller analyseværktøjer og sælger ingen data. Dit valg af sprog og tema gemmes lokalt i din browser, til du rydder hjemmesidedata. QR-koder, regler og billeder behandles i browseren. ThetaDesign sender ikke billeder eller projekter til serveren. En gemt projektfil indeholder også skjulte lag og de dele af billederne, du har beskåret væk.",
@@ -701,17 +825,19 @@ export function Legal({ t, id, info }) {
             )}
           </p>
           <h2>{t("ThetaFormularer", "ThetaForms")}</h2>
+          <p>{t("Formularer og svar krypteres på serverens disk. Serveren kan læse dem. Administrationsnøglen kontrolleres med en hash. Vi fjerner nøglen fra adresselinjen efter åbning. Beskyt også kopier af linket og din udklipsholder. Udskift nøglen for at tilbagekalde det gamle link.",
+            "Forms and responses are encrypted on disk. The server can read them. The admin key is verified using a hash and removed from the address bar after opening. Protect copies of the link and your clipboard. Replace the key to revoke the old link.")}</p>
           <p>
             {t(
-              "Formularens indhold, indstillinger og svar gemmes på serveren uden navn eller IP-adresse knyttet til svarene. Fritekst kan identificere dig. Alle med deltagerlinket kan se spørgsmålene, også efter lukning. Administrationslinket giver adgang til at læse, eksportere og slette svar samt ændre indstillinger. Adgangen udløber efter 1–90 dage fra oprettelse. Data slettes inden for den næste time ved normal drift. Kladder gemmes kun på anmodning i browseren. Slet dem i editoren. Eksporterede filer skal du selv beskytte og slette.",
-              "Form content, settings and responses are stored on our server without names or IP addresses attached to responses. Free text may identify you. Anyone with the participant link can see questions even after closing. The admin link allows reading, exporting and deleting responses and changing settings. Access expires 1–90 days after creation. Data is deleted within the following hour during normal operation. Drafts are stored in the browser only on request. Delete them in the editor. Protect and delete exported files yourself.",
+              "Vi knytter ikke automatisk navn eller IP-adresse til svar. Fritekst kan identificere dig. Alle med deltagerlinket kan se spørgsmålene, også efter lukning. Administrationslinket giver adgang til at læse, eksportere og slette svar samt ændre indstillinger. Adgangen udløber efter 1–90 dage fra oprettelse. Ved normal drift slettes formularen fra det aktive lager inden for den næste time. Denne sletning omfatter ikke eventuelle separate sikkerhedskopier. Kladder gemmes kun på anmodning i browseren. Slet dem i editoren. Eksporterede filer skal du selv beskytte og slette.",
+              "We do not automatically attach names or IP addresses to responses. Free text may identify you. Anyone with the participant link can see questions even after closing. The admin link allows reading, exporting and deleting responses and changing settings. Access expires 1–90 days after creation. During normal operation the form is deleted from active storage within the following hour. This does not cover any separate backups. Drafts are stored in the browser only on request. Delete them in the editor. Protect and delete exported files yourself.",
             )}
           </p>
           <h2>{t("Eksterne tjenester", "External services")}</h2>
           <p>
             {t(
-              "Ved automatisk opdatering henter serveren gruppedata fra Theta uden at videresende din IP-adresse eller søgning. Gruppenavne, koordinater og links gemmes i hukommelsen i op til 24 timer. Når du åbner ThetaKort, henter browseren automatisk kortfelter fra OpenStreetMap, som modtager din IP-adresse, browseroplysninger, webstedets domæne og det valgte kortområde. Se ",
-              "For automatic updates, the server fetches group data from Theta without forwarding your IP address or search. Group names, coordinates and links are kept in memory for up to 24 hours. Opening ThetaMap automatically loads map tiles from OpenStreetMap, which receives your IP address, browser details, site domain and selected map area. See the ",
+              "Serveren tjekker Thetas forside og henter ved automatisk opdatering gruppedata uden at videresende din IP-adresse eller søgning. Gruppenavne, koordinater og links gemmes i hukommelsen i op til 24 timer. Eksterne Atom-feeds åbnes hos GitHub. Først når du vælger at indlæse kortet, modtager OpenStreetMap din IP-adresse, browseroplysninger, webstedets domæne og det valgte kortområde. Se ",
+              "The server checks Theta’s homepage and fetches group updates without forwarding your IP address or search. Group names, coordinates and links are kept in memory for up to 24 hours. External Atom feeds open on GitHub. Only when you choose to load the map does OpenStreetMap receive your IP address, browser details, site domain and selected map area. See the ",
             )}
             <a href="https://osmfoundation.org/wiki/Privacy_Policy">
               {t(

@@ -1,13 +1,15 @@
 # ThetaNet
 
-En verden af muligheder omkring Theta. Uofficielt projekt med syv værktøjer på dansk og engelsk, uden login, annoncer, cookies eller salg. React, Vite, Node.js og Express. Egen kode er MIT-licenseret. [Theta](https://github.com/osogdata/theta) og dets varemærker tilhører Os & Data FMBA. Logo og illustration er lavet til ThetaNet. Afklar navnebrug med rettighedshaveren før offentlig lancering.
+En verden af muligheder omkring Theta. Uofficielt projekt med ni værktøjer på dansk og engelsk, uden login, annoncer, cookies eller salg. React, Vite, Node.js og Express. Egen kode er MIT-licenseret. [Theta](https://github.com/osogdata/theta) og dets varemærker tilhører Os & Data FMBA. Logo og illustration er lavet til ThetaNet. Afklar navnebrug med rettighedshaveren før offentlig lancering.
 
 ## Webadresser
 
 De offentlige adresser er danske på begge sprog. Sprogskift ændrer kun sidernes indhold.
 
 - Forside: `/` og `/#vaerktoejer`
-- Værktøjer: `/kort`, `/status`, `/qr`, `/formularer`, `/regler`, `/design`, `/katalog`
+- Værktøjer: `/kort`, `/status`, `/qr`, `/formularer`, `/regler`, `/design`, `/billede`, `/katalog`, `/rss`
+- ThetaBillede: JPG, PNG og WebP behandles lokalt i Canvas. Vælg 2–12 billeder til en collage. Eksport genkoder pixels uden originale metadata. Ingen upload eller automatisk lagring. Bevar `connect-src 'none'` på `/billede` ved udgivelse.
+- ThetaRSS: `/api/status/rss` samt `/api/rss/{nedbrud,genoprettet,langsom,maalinger,katalog}`. Tilføj `?lang=en` for engelsk. Driftsfeeds viser op til 50 poster. Eksterne Atom-links åbnes direkte hos GitHub.
 - Delte formularer: `/formularer/<id>`. Det private administrationslink har desuden en nøgle efter `#`.
 - Information: `/om`, `/vilkaar`, `/privatliv`
 
@@ -15,9 +17,13 @@ Serveren viderestiller gamle adresser med HTTP 308. API-adresserne under `/api/`
 
 ## Lokalt
 
-Brug en understøttet Node.js LTS (anbefalet 24) med npm.
+Brug en understøttet Node.js LTS (anbefalet 24) med npm. Se [sikker drift og migrering](SECURITY.md) **før** opgradering. Serveren kræver en separat nøglefil. Ved ny lokal installation på Linux/macOS:
 
 ```sh
+umask 077
+mkdir -p "$HOME/.thetanet"
+export FORM_KEY_FILE="$HOME/.thetanet/local.key"
+node migrate-forms.js keygen # kun første gang
 npm ci
 npm run build
 npm test
@@ -34,6 +40,8 @@ Kør som en separat bruger uden root-rettigheder. Eksemplet forudsætter Node.js
 umask 077
 mkdir -p "$HOME/thetanet-data"
 export DATA_DIR="$HOME/thetanet-data"
+export FORM_KEY_FILE="$HOME/.thetanet/production.key"
+# Opret eller gendan nøglen og migrér eksisterende data som beskrevet i SECURITY.md før start.
 export OWNER="Navn og adresse på dataansvarlig"
 export CONTACT="kontakt@example.org"
 export REPO_URL="https://github.com/dit-navn/thetanet"
@@ -76,7 +84,7 @@ curl -fsS https://thetanet.dk/api/status
 
 Forvent 200, derefter 301 til `https://thetanet.dk/status`, og til sidst JSON. Aktivér kun `TRUST_PROXY=1` med en lokal betroet proxy, som overskriver klientens videresendte IP-header. Servér aldrig hele projektmappen eller datamappen som webrod. Undlad adgangslogs med IP-adresser, formularlinks, Authorization-headere eller indhold. Tjek også hostingudbyderens logning.
 
-Brug **én PM2-proces** pr. datamappe. Filer udskiftes atomisk på lokal disk. JSON-lagring er valgt til mindre installationer. Overvåg lagerplads og misbrug, og beskyt disk og eventuelle sikkerhedskopier. Data ligger i klartekst. Aftal sletning af backupdata og tilpas privatlivspolitik og vilkår til faktisk drift, behandlingsgrundlag, databehandlere og eventuelle overførsler inden offentliggørelse.
+Brug **én PM2-proces** pr. datamappe. Filer udskiftes atomisk på lokal disk. Formularfiler krypteres. Offentligt katalog, kort og status er fortsat JSON i klartekst. Overvåg lagerplads og misbrug. Aftal sletning af backupdata og tilpas privatlivspolitik og vilkår til faktisk drift, behandlingsgrundlag, databehandlere og eventuelle overførsler inden offentliggørelse.
 
 ## ThetaDesign
 
@@ -153,8 +161,8 @@ De rå filer er uden for `dist/`. API, kort, katalog og delte formularer får `X
   - Administration: Tidsplanen vises i lokal tid og styrer kun modtagelse af svar. Genåbning tilsidesætter ikke tidsplan, kapacitet eller udløb. En kopi får nye links, standardgrænser og ingen svar. Gem straks det nye link ved nøgleskift. QR-koden indeholder kun deltagerlinket.
   - Rapport: Søgning filtrerer statistik og eksport. Flervalg viser andele blandt dem, der svarede, og kan overstige 100 % samlet. Rangering viser førstepladser. PDF gemmes via udskrivning. CSV er til regneark; JSON bevarer rå værdier. Beskyt og slet selv downloads.
   - Medtag `form-model.js` sammen med `app.js` ved drift. Ældre formularer uden type eller indstillinger læses som obligatorisk fritekst/enkeltvalg med standardgrænser.
-- **ThetaStatus**: HTTP GET af `https://app.theta.dk/` med omdirigeringer og 15 sekunders timeout hvert 30. minut. `status.json` beskæres til 365 dage ved hver måling. Oppetid er andelen af 2xx-svar blandt gennemførte målinger i perioden. Svartider omfatter HTTP-svar i de sidste 30 dage. Fejl samles til første succes; huller over 35 minutter giver ukendt afslutning. `/api/status/rss` viser de 50 nyeste hændelser. `/api/status/badge.svg` kan indlejres eksternt (besøgendes IP sendes til ThetaNet; brug `referrerpolicy="no-referrer"`). Tilføj `?lang=en` for engelsk.
-- **ThetaKort**: `/api/map` henter ved besøg højst én gang i timen pr. serverproces gruppedata fra `https://app.theta.dk/api/v1/group-points` og `/api/v1/groups?hasLocation=true&hasPoint=false`. Serveren videresender ingen brugeroplysninger. Navn, koordinater, område og link opbevares i hukommelsen i højst 24 timer. Ved fejl i områdelisten vises kun grupper med kortpunkt. Ved fejl i kortpunkterne bruges seneste resultat eller `data/communities.json`. Afklar genbrug med Theta før offentlig drift. Skift tilbage til den lokale liste med `MAP_SOURCE=local pm2 restart thetanet --update-env` på Linux, eller sæt `MAP_SOURCE` til `local` i serverens miljø og genstart. Brug `theta` for automatisk hentning igen. Leaflet henter automatisk kortfelter fra OpenStreetMap, når siden åbnes. Overhold [korttjenestens vilkår](https://operations.osmfoundation.org/policies/tiles/). Skift udbyder eller host kortfelter selv ved større trafik.
+- **ThetaStatus**: HTTP GET af `https://app.theta.dk/` med højst fem HTTPS-omdirigeringer inden for `app.theta.dk` og `theta.dk` og 15 sekunders timeout hvert 30. minut. `status.json` beskæres til 365 dage ved hver måling. Oppetid er andelen af 2xx-svar blandt gennemførte målinger i perioden. Svartider omfatter HTTP-svar i de sidste 30 dage. Fejl samles til første succes; huller over 35 minutter giver ukendt afslutning. `/api/status/rss` viser de 50 nyeste hændelser. `/api/status/badge.svg` kan indlejres eksternt (besøgendes IP sendes til ThetaNet; brug `referrerpolicy="no-referrer"`). Tilføj `?lang=en` for engelsk.
+- **ThetaKort**: `/api/map` henter ved besøg højst én gang i timen pr. serverproces gruppedata fra `https://app.theta.dk/api/v1/group-points` og `/api/v1/groups?hasLocation=true&hasPoint=false`. Serveren videresender ingen brugeroplysninger. Navn, koordinater, område og link opbevares i hukommelsen i højst 24 timer. Ved fejl i områdelisten vises kun grupper med kortpunkt. Ved fejl i kortpunkterne bruges seneste resultat eller `data/communities.json`. Afklar genbrug med Theta før offentlig drift. Skift tilbage til den lokale liste med `MAP_SOURCE=local pm2 restart thetanet --update-env` på Linux, eller sæt `MAP_SOURCE` til `local` i serverens miljø og genstart. Brug `theta` for automatisk hentning igen. Leaflet henter kortfelter fra OpenStreetMap efter aktivt tilvalg. Overhold [korttjenestens vilkår](https://operations.osmfoundation.org/policies/tiles/). Skift udbyder eller host kortfelter selv ved større trafik.
   - Medtag `theta-map.js` og `theta-locations.json` ved drift. Stedtabellen er hentet fra [Theta / Os & Data](https://github.com/osogdata/theta/blob/main/next-app/lib/data/locations.json) ([AGPL-3.0](https://github.com/osogdata/theta/blob/main/LICENSE)), baseret på DAWA/Dataforsyningen. Områdepunkter er omtrentlige. Grupper med eget kortpunkt har forrang.
 - **ThetaQR, ThetaRegler og ThetaDesign** kører lokalt i browseren. QR accepterer HTTPS-links til theta.dk og underdomæner.
 

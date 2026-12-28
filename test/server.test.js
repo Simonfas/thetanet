@@ -1,17 +1,24 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync } from "node:fs";
+import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { once } from "node:events";
 
 test("Private filer, offentlige opslag og adgang til svar", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "thetanet-"));
+  const keyDir = mkdtempSync(join(tmpdir(), "thetanet-key-"));
+  process.env.FORM_KEY_FILE = join(keyDir, "test.key");
+  writeFileSync(process.env.FORM_KEY_FILE, randomBytes(32), {mode:0o600});
   process.env.DATA_DIR = dir;
+  process.env.TRUST_PROXY = "1";
+  process.env.MAP_SOURCE = "local";
   const { default: app } = await import("../app.js");
   const server = app.listen(0, "127.0.0.1");
   t.after(() => {
     server.close();
+    rmSync(keyDir, { recursive: true, force: true });
     rmSync(dir, { recursive: true, force: true });
   });
   await once(server, "listening");
@@ -54,6 +61,29 @@ test("Private filer, offentlige opslag og adgang til svar", async (t) => {
   assert.deepEqual(await apps.json(), [
     { title: "Test", url: "https://example.org" },
   ]);
+  await t.test("ThetaBillede blokerer netværkskald og formularer", async () => {
+    const response = await call("/billede");
+    const policy = response.headers.get("content-security-policy");
+    assert.match(policy, /connect-src 'none'/);
+    assert.match(policy, /form-action 'none'/);
+  });
+  await t.test("ThetaRSS", async () => {
+    const now = Date.now();
+    writeFileSync(join(dir, "status.json"), JSON.stringify(
+      [503, 0, 200].map((code, i) => ({ code, time: now - (2-i)*60000, ms: i === 2 ? 3000 : 100 }))
+    ));
+    for (const [feed, count] of Object.entries({ nedbrud: 1, genoprettet: 1, langsom: 1, maalinger: 3, katalog: 1 })) {
+      for (const lang of ["da", "en"]) {
+        const response = await call(`/api/rss/${feed}?lang=${lang}`);
+        assert.match(response.headers.get("content-type"), /application\/rss\+xml/);
+        const body = await response.text();
+        assert.equal(body.split("<item>").length - 1, count);
+        assert.doesNotMatch(body, /private/);
+        if (feed === "genoprettet") assert.match(body, lang === "en" ? /Recovered/ : /Genoprettet/);
+      }
+    }
+    assert.equal((await call("/api/rss/forms")).status, 404);
+  });
   assert.equal((await call("/api/forms", "POST", {})).status, 400);
   const form = await call("/api/forms", "POST", {
     title: "Test",
@@ -61,9 +91,31 @@ test("Private filer, offentlige opslag og adgang til svar", async (t) => {
   });
   const { id, key } = await form.json();
   const url = `/api/forms/${id}`;
+  await t.test("Private headers, cache, input limits and origins", async () => {
+    const view = await call(url);
+    assert.match(view.headers.get("cache-control"), /no-store/);
+    assert.equal(view.headers.get("referrer-policy"), "no-referrer");
+    assert.ok(view.headers.get("strict-transport-security"));
+    assert.equal(view.headers.get("access-control-allow-origin"), null);
+    assert.equal(view.headers.get("x-powered-by"), null);
+    assert.equal((await call(url, "POST", {answers:["a".repeat(262144)]})).status, 413);
+    const post = headers => fetch(`http://127.0.0.1:${server.address().port}${url}`, {
+      method: "POST", headers, body: "private-marker",
+    });
+    assert.equal((await post({"Content-Type":"text/plain"})).status,415);
+    const malformed = await post({"Content-Type":"application/json"});
+    assert.equal(malformed.status,400);
+    assert.doesNotMatch(await malformed.text(), /private-marker|SyntaxError/);
+    assert.equal((await post({"Content-Type":"application/json","Sec-Fetch-Site":"cross-site"})).status,403);
+    assert.equal((await call(url + "/extra")).status,404);
+  });
   assert.equal((await call(`/data/forms/${id}.json`)).status, 404);
   assert.equal((await call(url, "POST", { answers: ["X"] })).status, 400);
   assert.equal((await call(url, "POST", { answers: ["Ja"] })).status, 204);
+  const path = join(dir, "forms", id + ".json");
+  const disk = readFileSync(path, "utf8");
+  assert.equal(JSON.parse(disk).version, 1);
+  assert(!disk.includes(key) && !disk.includes('"answers"') && !disk.includes("Kommer du?"));
   const publicView = await (await call(url)).json();
   assert.equal(publicView.key, undefined);
   assert.equal(publicView.answers, undefined);
@@ -111,4 +163,14 @@ test("Private filer, offentlige opslag og adgang til svar", async (t) => {
     );
   });
   assert.equal((await call(url)).status, 404);
+  assert.equal(existsSync(path), false);
+  await t.test("IP limits use only the last hop from the local proxy", async () => {
+    const proxyCall = ip => fetch(`http://127.0.0.1:${server.address().port}/api/forms`, {
+      method:"POST", headers:{"Content-Type":"application/json","X-Forwarded-For":ip}, body:"{}",
+    });
+    for (let i=1;i<=15;i++)
+      assert.equal((await proxyCall(`192.0.2.${i}, 198.51.100.1`)).status,400);
+    assert.equal((await proxyCall("192.0.2.16, 198.51.100.1")).status,429);
+    assert.equal((await proxyCall("198.51.100.2")).status,400);
+  });
 });

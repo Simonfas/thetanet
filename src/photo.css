@@ -1,0 +1,31 @@
+.photo-stage {
+  position: relative;
+  margin: 20px auto;
+  background: repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0 / 20px 20px;
+}
+.photo-stage canvas {
+  display: block;
+  margin: 0;
+  max-height: none;
+  border-radius: 0;
+  width: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+.photo-stage span {
+  position: absolute;
+  pointer-events: none;
+  border: 2px dashed white;
+  outline: 1px solid black;
+  background: #6633ff33;
+}
+.photo-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 12px;
+}
+.photo label { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.photo-options label { margin: 8px 0; }
+.photo button:disabled { opacity: .6; cursor: default; }
+article .photo a.primary { color: white; }
+.photo .row { margin-top: 16px; }

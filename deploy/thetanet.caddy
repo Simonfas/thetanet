@@ -1,8 +1,16 @@
 thetanet.dk {
-	encode zstd gzip
-	reverse_proxy 127.0.0.1:3050
+	@public not path /api/forms* /formularer* /f/*
+	encode @public zstd gzip
+	header -Server
+	reverse_proxy 127.0.0.1:3050 {
+		header_up X-Forwarded-For {remote_host}
+		header_up -Forwarded
+		header_up -X-Real-IP
+	}
 }
 
 www.thetanet.dk {
+	header Strict-Transport-Security "max-age=31536000"
+	header -Server
 	redir https://thetanet.dk{uri} permanent
 }

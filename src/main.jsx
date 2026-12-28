@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import {
   Map,
   Activity,
+  Rss,
+  Image as Picture,
   QrCode,
   ClipboardList,
   ScrollText,
@@ -21,8 +23,9 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/inter";
 import "./style.css";
-import { QR, Rules, Directory, Status, Legal } from "./tools";
+import { QR, Rules, Directory, Status, Legal, ThetaRSS } from "./tools";
 const Design = React.lazy(() => import("./design/Editor"));
+const Photo = React.lazy(() => import("./Photo"));
 import Forms from "./forms";
 
 const path = location.pathname.slice(1);
@@ -131,6 +134,13 @@ function App() {
       ),
       Directory,
     ],
+    ["billede", "ThetaBillede", Picture, "mint",
+      t("Beskær, slør og komprimér billeder, eller lav en collage.",
+        "Crop, blur and compress images or make a collage."), Photo],
+    ["rss", "ThetaRSS", Rss, "orange",
+      t("Følg drift, værktøjer og udviklingen af Theta i din RSS-læser.",
+        "Follow Theta service status, tools and development in your feed reader."),
+      ThetaRSS],
     [
       "om",
       about,
@@ -145,17 +155,24 @@ function App() {
     ["vilkaar", terms, null, null, "", Legal],
     ["privatliv", privacy, null, null, "", Legal],
   ];
+  const toolPages = pages.slice(0, pages.findIndex(([slug]) => slug === "om"));
   const [id, title, Icon, color, desc, Page] =
     pages.find(([slug]) => slug === path.split("/")[0]) ||
     [];
   useEffect(() => {
+    if (path === "om" && location.hash === "#rss") {
+      location.replace("/rss#rss");
+    }
+    if (path === "rss" && location.hash === "#rss") {
+      document.getElementById("rss")?.scrollIntoView();
+    }
     if (!path && ["#tools", "#vaerktoejer"].includes(location.hash)) {
       if (location.hash === "#tools") {
         history.replaceState(null, "", location.pathname + location.search + "#vaerktoejer");
       }
       document.getElementById("vaerktoejer")?.scrollIntoView();
     }
-    if (path !== "design")
+    if (!["design", "billede"].includes(path))
       fetch("/api/info")
         .then((r) => r.json())
         .then(setInfo)
@@ -201,7 +218,7 @@ function App() {
             <div className="dropdown">
               <button
                 className={
-                  id && pages.slice(0, 7).some((p) => p[0] === id)
+                  id && toolPages.some((p) => p[0] === id)
                     ? "active"
                     : ""
                 }
@@ -213,7 +230,7 @@ function App() {
               </button>
               {menu === "tools" && (
                 <div className="popup">
-                  {pages.slice(0, 7).map(([k, name, I]) => (
+                  {toolPages.map(([k, name, I]) => (
                     <a href={"/" + k} key={k}>
                       <I size={18} />
                       {name}
@@ -303,7 +320,7 @@ function App() {
             <section id="vaerktoejer">
               <h2>{tools}</h2>
               <div className="grid">
-                {pages.slice(0, 8).map(([slug, name, I, c, d]) => (
+                {toolPages.map(([slug, name, I, c, d]) => (
                   <a className={"card " + slug} href={"/" + slug} key={slug}>
                     <ArrowUpRight className="arrow" size={21} />
                     {icon(I, c)}
