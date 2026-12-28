@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { ShieldCheck, Download } from "lucide-react";
 import "./photo.css";
+import { stamp } from "./stamp.js";
 
 function surface(width, height) {
   const c = document.createElement("canvas");
@@ -113,8 +114,8 @@ export default function Photo({ t }) {
         {busy && <p role="status">{t("Åbner lokalt …","Opening locally …")}</p>}
         {error && <p role="alert">{t("Kunne ikke åbne billederne. Kontrollér format, antal og størrelse.", "Could not open images. Check format, count and size.")}</p>}
       </>}
-    <p>{t("Den hentede kopi indeholder kun det færdige billede. GPS-position, kameradata og andre metadata fra originalen fjernes. Originalen ændres ikke.",
-      "The downloaded copy contains only the finished image. Original GPS, camera and other metadata are removed. Your original stays unchanged.")}</p>
+    <p>{t("Den hentede kopi indeholder kun det færdige billede. GPS-position, kameradata og andre metadata fra originalen fjernes. I stedet lægges en kort tekst om redigeringen ind i metadata. Originalen ændres ikke.",
+      "The downloaded copy contains only the finished image. Original GPS, camera and other metadata are removed and replaced with a short note about the edit. Your original stays unchanged.")}</p>
   </section>;
 }
 
@@ -146,11 +147,13 @@ function Editor({ t, image: {base, bytes}, clear }) {
       }
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(ref.current, 0, 0, +width, height);
-      c.toBlob(blob => {
+      c.toBlob(async blob => {
         if (!active) return;
         if (!blob || blob.type !== "image/" + format) return setOutput(false);
-        url = URL.createObjectURL(blob);
-        setOutput({url, bytes: blob.size});
+        const stamped = await stamp(blob);
+        if (!active) return;
+        url = URL.createObjectURL(stamped);
+        setOutput({url, bytes: stamped.size});
       }, "image/" + format, quality / 100);
     }, 250);
     return () => { active = false; clearTimeout(timer); if (url) URL.revokeObjectURL(url); };

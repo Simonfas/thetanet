@@ -3,6 +3,7 @@ import { zipSync, strToU8 } from "fflate";
 import { formats, fonts, saveFile } from "./model";
 import { paint } from "./draw";
 import { identity, csvScenes, adapt } from "./kit";
+import { stamp } from "../stamp.js";
 
 // Machado et al., full severity, linear RGB.
 const matrices = [
@@ -50,7 +51,7 @@ export default function StudioKit({ d, t, apply, revision }) {
       for (const [i, s] of scenes.entries()) {
         notify(`${i + 1} / ${scenes.length}`);
         paint(c, s);
-        const blob = await new Promise((resolve) => c.toBlob(resolve));
+        const blob = await stamp(await new Promise((resolve) => c.toBlob(resolve)));
         total += blob.size;
         if (total > 128 * 1024 * 1024) throw Error();
         files[`${String(i + 1).padStart(3, "0")}-${s.w}x${s.h}.png`] =

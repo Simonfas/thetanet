@@ -49,6 +49,7 @@ import {
 import { paint } from "./draw";
 import * as library from "./library";
 import { ask, notify } from "../site-dialog.js";
+import { stamp } from "../stamp.js";
 import Stage from "./Stage";
 import "./studio.css";
 
@@ -243,7 +244,7 @@ function Export({ t, d, advanced, close }) {
       );
       if (!blob) throw Error();
       saveFile(
-        blob,
+        await stamp(blob),
         (name.trim() || "ThetaDesign") +
           "." +
           blob.type.split("/")[1].replace("jpeg", "jpg"),
