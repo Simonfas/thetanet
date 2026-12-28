@@ -6,10 +6,10 @@ export const thetanetLog = [
     date: "2026-12-28",
     title: ["ThetaTema laver temaer til Theta", "ThetaTheme makes themes for Theta"],
     changes: [
-      ["Ny side til at lave et tema i seks farver for lys og mørk tilstand, med forhåndsvisning og læsbarhedskontrol. Temaet hentes som fil eller sendes til ThetaNet Chrome Extension.",
-        "New page for making a theme in six colours for light and dark mode, with a preview and readability check. Download the theme as a file or send it to the ThetaNet Chrome Extension."],
-      ["ThetaNet Chrome Extension viser temaet på app.theta.dk. Udvidelsen er uofficiel og installeres lokalt.",
-        "The ThetaNet Chrome Extension shows the theme on app.theta.dk. The extension is unofficial and is installed locally."],
+      ["Ny side til at lave et tema i seks farver for lys og mørk tilstand, med forhåndsvisning og læsbarhedskontrol. Temaet hentes som fil eller sendes til ThetaNet Extension.",
+        "New page for making a theme in six colours for light and dark mode, with a preview and readability check. Download the theme as a file or send it to the ThetaNet Extension."],
+      ["ThetaNet Extension viser temaet på app.theta.dk. Udvidelsen er uofficiel og installeres lokalt.",
+        "The ThetaNet Extension shows the theme on app.theta.dk. The extension is unofficial and is installed locally."],
     ],
   },
   {

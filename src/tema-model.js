@@ -72,8 +72,11 @@ export function onColour(colour) {
   return contrast(colour, "#ffffff") >= contrast(colour, "#000000") ? "#ffffff" : "#000000";
 }
 
-export function palette({ background, surface, foreground, primary, accent, border }) {
+export const details = ["logo", "mention", "verified", "highlight-muted"];
+export function palette({ background, surface, foreground, primary, accent, border,
+  logo = foreground, mention = primary, verified = primary, "highlight-muted": highlight = mix(surface, primary, 0.14) }) {
   return {
+    logo, mention, verified, "highlight-muted": highlight,
     background,
     ground: background,
     surface,
@@ -103,6 +106,10 @@ export function checks(colours) {
   const p = palette(colours);
   return [
     { id: "text", a: p.foreground, b: p.background, min: 4.5 },
+    { id: "mention", a: p.mention, b: p.surface, min: 4.5 },
+    { id: "logo", a: p.logo, b: p.surface, min: 3 },
+    { id: "verified", a: p.verified, b: p.surface, min: 4.5 },
+    { id: "highlight", a: p.foreground, b: p["highlight-muted"], min: 4.5 },
     { id: "cardText", a: p.foreground, b: p.surface, min: 4.5 },
     { id: "link", a: p.primary, b: p.surface, min: 4.5 },
     { id: "accent", a: p.accent, b: p.surface, min: 4.5 },
@@ -120,7 +127,7 @@ export function themeFile({ name, light, dark }) {
   };
 }
 
-// Reads a theme file back into six colours per mode, so it can be edited again.
+// Older themes only contain the base colours.
 export function readTheme(data) {
   if (!data || data.format !== formatName || data.version !== formatVersion) throw Error("format");
   if (typeof data.name !== "string" || data.name.length > 60) throw Error("name");
@@ -128,7 +135,8 @@ export function readTheme(data) {
     const tokens = data.tokens?.[mode];
     if (!tokens) throw Error("tokens");
     const colours = {};
-    for (const key of colourKeys) {
+    for (const key of [...colourKeys, ...details]) {
+      if (details.includes(key) && !Object.hasOwn(tokens, key)) continue;
       if (!isColour(tokens[key])) throw Error("colour");
       colours[key] = tokens[key].toLowerCase();
     }

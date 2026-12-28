@@ -65,3 +65,14 @@ test("readTheme accepts upper-case hex and returns lower case", () => {
   file.tokens.light.primary = "#0E7C7B";
   assert.equal(readTheme(file).light.primary, "#0e7c7b");
 });
+test("Custom details survive export and old themes derive them", () => {
+  const file = themeFile({...presets[0], name:"Test", light:{...presets[0].light, mention:"#123456"}});
+  assert.equal(readTheme(file).light.mention, "#123456");
+  delete file.tokens.dark.verified;
+  assert.equal(palette(readTheme(file).dark).verified, file.tokens.dark.primary);
+});
+test("Logo follows text unless a custom colour is saved", () => {
+  const file = themeFile({...presets[0],name:"Test",dark:{...presets[0].dark,logo:"#abcdef"}});
+  assert.equal(file.tokens.light.logo,file.tokens.light.foreground);
+  assert.equal(readTheme(file).dark.logo,"#abcdef");
+});

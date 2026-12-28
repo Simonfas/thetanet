@@ -3,11 +3,13 @@ import { fonts, themes } from "./model";
 function backdrop(c, d) {
   const { w, h, bg, end, gradient, theme } = d;
   if (d.transparent) return;
-  const g = c.createLinearGradient(0, 0, w, h);
-  g.addColorStop(0, bg);
-  g.addColorStop(1, end);
+  const fade = gradient && d.fade;
+  const g = c.createLinearGradient(0, 0, w, fade ? 0 : h);
+  g.addColorStop(0, fade === "start" ? end + "00" : bg);
+  g.addColorStop(1, fade === "end" ? bg + "00" : end);
   c.fillStyle = gradient ? g : bg;
   c.fillRect(0, 0, w, h);
+  if (fade) return;
   c.save();
   c.scale(w, h);
   c.fillStyle = c.strokeStyle = themes[theme][4];

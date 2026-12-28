@@ -10,6 +10,15 @@ import {
   resize,
 } from "../src/design/model.js";
 
+test("Gennemsigtig side gemmes og nulstilles ved skabelonskift", async () => {
+  const d = initial(da => da);
+  for (const fade of ["start", "end"]) {
+    const saved = await openProject(project({ ...d, fade }));
+    assert.equal(saved.fade, fade);
+    assert.equal(theme(saved, 2).fade, "");
+  }
+});
+
 test("Theta-formater og tidligere projektmål bevares", async () => {
   const d = initial((da) => da);
   assert.deepEqual([d.w, d.h], [1800, 600]);

@@ -164,8 +164,8 @@ export const sitePages = {
     name: ["ThetaTema", "ThetaTheme"],
     title: ["ThetaTema – lav temaer til Theta", "ThetaTheme – make themes for Theta"],
     description: [
-      "Lav et sjovt tema til Theta med farver til lys og mørk tilstand. Kontrollér læsbarheden, og hent filen eller send temaet til ThetaNet Chrome Extension. Gratis uden login.",
-      "Make a fun Theta theme with colours for light and dark mode. Check readability, then download the file or send the theme to the ThetaNet Chrome Extension. Free, with no sign-in.",
+      "Lav et sjovt tema til Theta med farver til lys og mørk tilstand. Kontrollér læsbarheden, og hent filen eller send temaet til ThetaNet Extension. Gratis uden login.",
+      "Make a fun Theta theme with colours for light and dark mode. Check readability, then download the file or send the theme to the ThetaNet Extension. Free, with no sign-in.",
     ],
     guide: [
       section(["Lav et tema i seks farver", "Make a theme in six colours"], [
@@ -173,8 +173,8 @@ export const sitePages = {
         "Choose a starting point, or adjust the colours for light and dark mode. ThetaTema creates buttons, borders and tinted surfaces from the six choices and shows a preview. The check shows whether text and borders meet WCAG AA.",
       ]),
       section(["Brug temaet i Theta", "Use the theme in Theta"], [
-        "Hent tema-filen som .thetatema.json, eller send temaet til ThetaNet Chrome Extension, når den er installeret. Udvidelsen gemmer temaet i din browser og bruger det kun på app.theta.dk. Den er uofficiel og ikke en del af Theta.",
-        "Download the theme file as .thetatema.json, or send the theme to the ThetaNet Chrome Extension once it is installed. The extension keeps the theme in your browser and uses it only on app.theta.dk. It is unofficial and not part of Theta.",
+        "Hent tema-filen som .thetatema.json, eller send temaet til ThetaNet Extension, når den er installeret. Udvidelsen gemmer temaet i din browser og bruger det kun på app.theta.dk. Den er uofficiel og ikke en del af Theta.",
+        "Download the theme file as .thetatema.json, or send the theme to the ThetaNet Extension once it is installed. The extension keeps the theme in your browser and uses it only on app.theta.dk. It is unofficial and not part of Theta.",
       ]),
     ],
   },
@@ -280,8 +280,8 @@ export const sitePages = {
     ],
     guide: [
       section(["Lokal behandling og nødvendige data", "Local processing and necessary data"], [
-        "Billeder, design, QR-koder og grupperegler behandles i browseren. Designs, du selv gemmer i ThetaDesign, ligger kun i browserens lager. Temaer i ThetaTema laves i browseren og gemmes kun, når du henter filen eller sender temaet til ThetaNet Chrome Extension. Sprog og tema gemmes lokalt som præferencer. Delte formularer og svar gemmes krypteret på serveren og udløber efter den valgte periode. Fritekst kan indeholde personoplysninger.",
-        "Images, designs, QR codes and group rules are processed in the browser. Designs you save in ThetaDesign stay only in browser storage. ThetaTema themes are made in the browser and kept only when you download the file or send the theme to the ThetaNet Chrome Extension. Language and theme are stored locally as preferences. Shared forms and responses are stored encrypted on the server and expire after the chosen period. Free text may contain personal data.",
+        "Billeder, design, QR-koder og grupperegler behandles i browseren. Designs, du selv gemmer i ThetaDesign, ligger kun i browserens lager. Temaer i ThetaTema laves i browseren og gemmes kun, når du henter filen eller sender temaet til ThetaNet Extension. Sprog og tema gemmes lokalt som præferencer. Delte formularer og svar gemmes krypteret på serveren og udløber efter den valgte periode. Fritekst kan indeholde personoplysninger.",
+        "Images, designs, QR codes and group rules are processed in the browser. Designs you save in ThetaDesign stay only in browser storage. ThetaTema themes are made in the browser and kept only when you download the file or send the theme to the ThetaNet Extension. Language and theme are stored locally as preferences. Shared forms and responses are stored encrypted on the server and expire after the chosen period. Free text may contain personal data.",
       ]),
       section(["Eksterne tjenester og dine valg", "External services and your choices"], [
         "ThetaNet bruger ingen cookies, annoncer eller analyseværktøjer. Serveren behandler forbindelsesoplysninger for at levere tjenesten og begrænse misbrug. OpenStreetMap indlæses først efter tilvalg; eksterne links besøges, når du åbner dem. Den fulde politik beskriver formål, opbevaring og dine rettigheder.",

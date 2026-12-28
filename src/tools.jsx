@@ -393,7 +393,7 @@ export function Directory({ t, id, english }) {
                 "You can search the group list without a map. Loading the map shares your IP address, browser details, site domain and map area with OpenStreetMap.")}</p>
               <button className="primary" onClick={() => allowTiles(true)}>{t("Indlæs kort", "Load map")}</button>
             </div>}
-          {tiles && <button className="secondary" onClick={() => allowTiles(false)}>{t("Skjul kort", "Hide map")}</button>}
+          {tiles && <button className="secondary hide-map" onClick={() => allowTiles(false)}>{t("Skjul kort", "Hide map")}</button>}
           {rows?.some((entry) => entry.area) && (
             <small>
               {t(
@@ -814,6 +814,10 @@ export function Legal({ t, id, info }) {
       ) : (
         <>
           <h2>{t("Data og formål", "Data and purposes")}</h2>
+          <p>{t(
+            "ThetaNet Extension gemmer tema og indstillinger lokalt, indtil du fjerner temaet, ændrer dine valg eller afinstallerer udvidelsen. Den kan folde kommentarer sammen og vise domænet ved klik på eksterne links. Linkadresser behandles lokalt og gemmes ikke.",
+            "ThetaNet Extension stores your theme and preferences locally until you remove the theme, change your settings or uninstall the extension. It can collapse comments and show the domain when you click external links. Link addresses are processed locally and never stored."
+          )}</p>
           <p>{t(
             "ThetaBillede behandler billeder i browserens hukommelse. Hverken billeder, filnavne eller metadata sendes til serveren. Du kan hente en lokal kopi uden originalens metadata.",
             "ThetaBillede processes images in browser memory. Images, filenames and metadata are never sent to the server. You can download a local copy without the original metadata.",

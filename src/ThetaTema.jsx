@@ -1,17 +1,25 @@
 import React, { useState } from "react";
 import { Download, Send } from "lucide-react";
-import { checks, colourKeys, palette, presets, readTheme, themeFile } from "./tema-model.js";
+import { checks, colourKeys, details, palette, presets, readTheme, themeFile } from "./tema-model.js";
 import "./tema.css";
 
 const colourLabels = {
+  logo: ["Theta-logo", "Theta logo"],
   background: ["Baggrund", "Background"],
   surface: ["Kort og paneler", "Cards and panels"],
-  foreground: ["Tekst", "Text"],
+  foreground: ["Tekst i opslag og kommentarer", "Post and comment text"],
+  mention: ["@Navn", "@Name"],
+  verified: ["Bekræftelsessymbol", "Verification badge"],
+  "highlight-muted": ["Nye kommentarer", "New comments"],
   primary: ["Primær farve til knapper og links", "Primary colour for buttons and links"],
   accent: ["Accent til fremhævninger", "Accent for highlights"],
   border: ["Kanter", "Borders"],
 };
 const checkLabels = {
+  logo: colourLabels.logo,
+  mention: colourLabels.mention,
+  verified: colourLabels.verified,
+  highlight: ["Tekst i nye kommentarer", "Text in new comments"],
   text: ["Tekst på baggrund", "Text on background"],
   cardText: ["Tekst på kort", "Text on cards"],
   link: ["Links på kort", "Links on cards"],
@@ -113,8 +121,8 @@ export default function ThetaTema({ t, english }) {
     <>
       <p>
         {t(
-          "Lav et tema til Theta med seks farver for lys og mørk tilstand. ThetaTema kontrollerer læsbarheden og laver de øvrige farver automatisk.",
-          "Create a Theta theme with six colours for light and dark mode. ThetaTema checks readability and creates the other colours automatically.",
+          "Vælg farver til lys og mørk tilstand. ThetaTema foreslår farver til @navne, bekræftelsessymboler og nye kommentarer, som du selv kan justere.",
+          "Choose colours for light and dark mode. Adjust the suggested colours for @mentions, verification badges and new comments.",
         )}
       </p>
 
@@ -136,15 +144,15 @@ export default function ThetaTema({ t, english }) {
         {["light", "dark"].map(modeKey => (
           <fieldset className="tema-mode" key={modeKey}>
             <legend>{t(...modeLabels[modeKey])}</legend>
-            {colourKeys.map(key => (
+            {[...colourKeys, ...details].map(key => (
               <label key={key}>
                 <span>{t(...colourLabels[key])}</span>
                 <input
                   type="color"
-                  value={colours[modeKey][key]}
+                  value={file.tokens[modeKey][key]}
                   onChange={event => setColour(modeKey, key, event.target.value)}
                 />
-                <span className="tema-hex">{colours[modeKey][key]}</span>
+                <span className="tema-hex">{file.tokens[modeKey][key]}</span>
               </label>
             ))}
           </fieldset>
@@ -166,10 +174,20 @@ export default function ThetaTema({ t, english }) {
       </div>
       <div className="tema-preview" style={vars}>
         <div className="tt-bar">
-          <strong>Theta</strong>
+          <strong style={{color:"var(--tt-logo)"}}>θ Theta</strong>
           <span className="tt-chip">{t("Gruppe", "Group")}</span>
         </div>
         <div className="tt-card">
+          <strong>Alex</strong>
+          <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBlock:8,color:"var(--tt-verified)"}}>
+            {[t("Bekræftet person","Verified person"),t("Navn bekræftet","Name verified")].map(label =>
+              <span key={label} style={{border:"1px solid currentColor",borderRadius:24,padding:"3px 10px",fontSize:13}}>✓ {label}</span>
+            )}
+          </div>
+          <p style={{background:"var(--tt-highlight-muted)",color:"var(--tt-foreground)",padding:10,borderRadius:8}}>
+            <b>{t("Ny kommentar", "New comment")}</b><br/>
+            <strong style={{color:"var(--tt-mention)"}}>@Alex</strong> {t("Tak for opslaget!", "Thanks for sharing!")}
+          </p>
           <h3>{t("Velkommen til gruppen", "Welcome to the group")}</h3>
           <p>{t("Her ser du tekst, links og knapper i dit tema.", "Here you see text, links and buttons in your theme.")}</p>
           <p className="tt-link">{t("Læs gruppens regler", "Read the group rules")}</p>
@@ -223,8 +241,8 @@ export default function ThetaTema({ t, english }) {
         <h3>{t("Send til Theta", "Send to Theta")}</h3>
         <p>
           {t(
-            "Med ThetaNet Chrome Extension kan temaet overføres til app.theta.dk. Udvidelsen er ikke i Chrome Web Store endnu, og installeres lokalt under chrome://extensions med udviklertilstand.",
-            "With the ThetaNet Chrome Extension the theme can be transferred to app.theta.dk. The extension is not in the Chrome Web Store yet and is installed locally from chrome://extensions in developer mode.",
+            "Med ThetaNet Extension kan temaet overføres til app.theta.dk. Udvidelsen er ikke i Chrome Web Store endnu, og installeres lokalt under chrome://extensions med udviklertilstand.",
+            "With the ThetaNet Extension the theme can be transferred to app.theta.dk. The extension is not in the Chrome Web Store yet and is installed locally from chrome://extensions in developer mode.",
           )}
         </p>
         <button className="primary" onClick={send} disabled={sending === "waiting"}>

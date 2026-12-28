@@ -95,6 +95,7 @@ export function initial(t) {
     bg: themes[0][2],
     end: themes[0][3],
     gradient: true,
+    fade: "",
     transparent: false,
     position: 4,
     layers: [
@@ -148,6 +149,7 @@ export function theme(d, i) {
     end,
     theme: i,
     gradient: bg !== end,
+    fade: "",
     transparent: false,
     layers: d.layers.map((l) =>
       l.kind === "text" && l.role && !l.locked ? { ...l, color, font } : l,
@@ -305,6 +307,7 @@ export async function openProject(file) {
     end: d.end,
     theme: d.theme,
     gradient: !!d.gradient,
+    fade: ["start", "end"].includes(d.fade) ? d.fade : "",
     transparent: !!d.transparent,
     position: within(d.position, 0, 8) ? d.position : 4,
     layers,

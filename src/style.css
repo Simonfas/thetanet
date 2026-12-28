@@ -508,6 +508,13 @@ canvas,
   border-radius: 8px;
   max-height: 490px;
 }
+.map + .hide-map {
+  display: flex;
+  margin: -10px 0 12px auto;
+  padding: 6px 12px;
+  font-size: 13px;
+  border-radius: 8px;
+}
 .map {
   height: 430px;
   border-radius: 12px;

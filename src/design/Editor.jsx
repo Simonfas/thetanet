@@ -82,12 +82,31 @@ function Picker({ onFile, children, project = false }) {
   );
 }
 function Range({ label, value, min = 0, max = 100, step = 1, onChange }) {
+  const [draft, setDraft] = useState(null);
+  function apply(raw) {
+    if (raw === "" || !Number.isFinite(+raw)) return;
+    const n = clamp(+raw, min, max);
+    const snapped = Number((min + Math.round((n - min) / step) * step).toFixed(2));
+    if (snapped !== Number(value.toFixed(2))) onChange(snapped);
+  }
   return (
-    <label className="slider">
-      {label}
-      <output>{Number(value.toFixed(2))}</output>
+    <div className="slider">
+      <span>{label}</span>
+      <input type="number" aria-label={label} min={min} max={max} step={step}
+        value={draft ?? Number(value.toFixed(2))}
+        onChange={e => {
+          const raw = e.target.value;
+          setDraft(raw);
+          if (+raw >= min && +raw <= max) apply(raw);
+        }}
+        onBlur={e => { apply(e.target.value); setDraft(null); }}
+        onKeyDown={e => {
+          if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); }
+        }}
+      />
       <input
         type="range"
+        aria-label={label}
         style={{
           "--progress": `${clamp((value - min) / (max - min), 0, 1) * 100}%`,
         }}
@@ -97,7 +116,7 @@ function Range({ label, value, min = 0, max = 100, step = 1, onChange }) {
         value={value}
         onChange={(e) => onChange(+e.target.value)}
       />
-    </label>
+    </div>
   );
 }
 function Color({ label, value, onChange }) {
@@ -276,7 +295,7 @@ function Export({ t, d, advanced, close }) {
           </select>
         </label>
       )}
-      {format === "jpeg" && d.transparent && (
+      {format === "jpeg" && (d.transparent || (d.gradient && d.fade)) && (
         <p>{t("JPG bruger hvid baggrund.", "JPG uses a white background.")}</p>
       )}
       <div className="row">
@@ -663,7 +682,7 @@ export default function Editor({ t, english }) {
         label={label + (ratio ? " (%)" : k === "size" ? " (px)" : "")}
         min={min * unit}
         max={max * unit}
-        step={step * unit}
+        step={k === "size" ? 0.01 : step * unit}
         value={l[k] * unit}
         onChange={(v) => edit(l, { [k]: v / unit })}
       />
@@ -679,16 +698,16 @@ export default function Editor({ t, english }) {
   const colors = (
     <>
       <div className="row">
-        <Color
+        {(!d.gradient || d.fade !== "start") && <Color
           label={bg}
           value={d.bg}
           onChange={(v) => commit({ ...d, bg: v, transparent: false })}
-        />
-        {d.gradient && (
+        />}
+        {d.gradient && d.fade !== "end" && (
           <Color
             label={t("Slutfarve", "End color")}
             value={d.end}
-            onChange={(v) => commit({ ...d, end: v })}
+            onChange={(v) => commit({ ...d, end: v, transparent: false })}
           />
         )}
       </div>
@@ -696,10 +715,20 @@ export default function Editor({ t, english }) {
         <input
           type="checkbox"
           checked={d.gradient}
-          onChange={() => commit({ ...d, gradient: !d.gradient })}
+          onChange={() => commit({ ...d, gradient: !d.gradient, transparent: false })}
         />
         {t("Farveovergang", "Gradient")}
       </label>
+      {d.gradient && (
+        <label>
+          {t("Gennemsigtig side", "Transparent side")}
+          <select value={d.fade} onChange={e => commit({ ...d, fade: e.target.value, transparent: false })}>
+            <option value="">{t("Ingen", "None")}</option>
+            <option value="start">{t("Venstre", "Left")}</option>
+            <option value="end">{t("Højre", "Right")}</option>
+          </select>
+        </label>
+      )}
       {advanced && (
         <label className="check">
           <input

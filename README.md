@@ -136,11 +136,11 @@ Nye designs starter som gruppebanner (1800 × 600). Gruppebanner (3:1), begivenh
 - Projektfiler indeholder **også skjulte lag og ubeskårne billeder**. Del kun det eksporterede billede, hvis du vil holde dem private. Projektgrænser: 100 MiB, 500 lag, 100 billeder og 60 megapixel samlet. Browserens hukommelse kan begrænse store projekter yderligere.
 - Skrifttyperne Inter, Montserrat, Nunito, Roboto Slab og Playfair Display leveres via Fontsource under SIL Open Font License. Se `public/licenses/`.
 
-## ThetaTema og ThetaNet Chrome Extension
+## ThetaTema og ThetaNet Extension
 
 **ThetaTema** (`/tema`) laver et tema til Theta med seks farver for lys og mørk tilstand. Siden udleder Thetas temavariabler (`--background`, `--surface`, `--primary`, `--accent`, `--border` m.fl.) og kontrollerer tekst (4,5:1) og kanter (3:1). Temaet laves, vises og gemmes kun i browseren. Det hentes som `.thetatema.json`, kan åbnes igen, eller sendes med `window.postMessage` til udvidelsen. Kodestedet er `src/tema-model.js` og `src/ThetaTema.jsx`; tests ligger i `test/tema-model.test.js`.
 
-**ThetaNet Chrome Extension** ligger i `ThetaNet-Chrome-Extension/` (den indlæsbare udvidelse) med kildekoden i `ThetaNet-Chrome-Extension-Kildekode/`. Udvidelsen bygges med `npm run build` i kildekodemappen. Den har kun tilladelsen `storage`, sender ingen data og viser kun temaet på app.theta.dk. Den er ikke i Chrome Web Store; installér den lokalt via `chrome://extensions` med udviklertilstand. Serverruten for `/tema` ligger i `app.js`, og siden er beskrevet i `seo-content.js`.
+**ThetaNet Extension** ligger i `ThetaNet-Chrome-Extension/` (den indlæsbare udvidelse) med kildekoden i `ThetaNet-Chrome-Extension-Kildekode/`. Udvidelsen bygges med `npm run build` i kildekodemappen. Den har kun tilladelsen `storage`, sender ingen data og viser kun temaet på app.theta.dk. Den er ikke i Chrome Web Store; installér den lokalt via `chrome://extensions` med udviklertilstand. Serverruten for `/tema` ligger i `app.js`, og siden er beskrevet i `seo-content.js`.
 
 ## Manuel redigering
 
