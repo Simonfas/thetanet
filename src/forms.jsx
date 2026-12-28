@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import Editor from "./form-editor";
 import Results from "./form-results";
+import { ask } from "./site-dialog.js";
 import {
   accepts,
   blank,
@@ -442,10 +443,10 @@ function Admin({ data, t, request, busy, english, adminKey }) {
                 disabled={busy}
                 className={i > 1 ? "danger" : "secondary"}
                 key={i}
-                onClick={() => {
+                onClick={async () => {
                   if (
                     !i ||
-                    confirm(
+                    (await ask(
                       label +
                         "? " +
                         (i === 2
@@ -454,7 +455,7 @@ function Admin({ data, t, request, busy, english, adminKey }) {
                               "The old link will stop working immediately.",
                             )
                           : ""),
-                    )
+                    ))
                   )
                     fn();
                 }}

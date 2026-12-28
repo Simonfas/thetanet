@@ -1,5 +1,7 @@
 import express from "express";
 import { createMapFeed } from "./theta-map.js";
+import { createLogFeed } from "./theta-log.js";
+import { renderDocument } from "./seo.js";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 import { randomBytes } from "node:crypto";
@@ -195,6 +197,8 @@ app.get("/api/rss/:feed", (req, res) => {
   res.type(feedType(req)).send(`<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>ThetaRSS · ${titles[feed]}</title><link>${link}</link><description>${titles[feed]}</description>${entries.join("")}</channel></rss>`);
 });
 const mapFeed = createMapFeed();
+const logFeed = createLogFeed();
+app.get("/api/log", async (_, res) => res.json(await logFeed()));
 app.get("/api/map", async (_, res) => {
   res.json(
     process.env.MAP_SOURCE === "local" ? { local: true } : await mapFeed(),
@@ -337,15 +341,34 @@ app.get(/^\/(?:forms|rules|apps|f\/[a-f0-9]{48})\/?$/, (req, res) => {
   const target = oldPaths.get(path) ?? "/formularer/" + path.slice(3);
   res.redirect(308, target + req.url.slice(req.path.length));
 });
-app.use(express.static(join(root, "dist"), { index: false }));
+app.get("/index.html", (req, res) => res.redirect(308, "/" + req.url.slice(req.path.length)));
+app.use(express.static(join(root, "dist"), {
+  index: false,
+  setHeaders(res, path) {
+    if (/[\\/](?:social|icons)[\\/]/.test(path) && /\.(?:jpg|png)$/.test(path)) {
+      res.set("Cache-Control", "public, max-age=86400");
+      res.set("Cross-Origin-Resource-Policy", "cross-origin");
+    }
+  },
+}));
+let htmlTemplate;
 app.get(
-  /^\/(?:kort|status|rss|qr|formularer(?:\/[a-f0-9]{48})?|regler|design|billede|katalog|om|vilkaar|privatliv)\/?$|^\/$/,
+  /^\/(?:kort|status|log|rss|qr|formularer(?:\/[a-f0-9]{48})?|regler|design|billede|tema|katalog|om|vilkaar|privatliv)\/?$|^\/$/,
   (req, res) => {
     if (req.path !== "/" && req.path.endsWith("/")) {
       return res.redirect(
         308,
         req.path.slice(0, -1) + req.url.slice(req.path.length),
       );
+    }
+    htmlTemplate ??= readFileSync(join(root, "dist/index.html"), "utf8");
+    const rendered = renderDocument(htmlTemplate, req.path, req.query.lang);
+    res.set("Content-Language", rendered.page.lang);
+    if (rendered.hash) {
+      const policy = res.get("Content-Security-Policy");
+      const policies = Array.isArray(policy) ? [...policy] : [policy];
+      policies[0] = policies[0].replace(/script-src[^;]*/, directive => directive + " " + rendered.hash);
+      res.set("Content-Security-Policy", policies);
     }
     if (["/design", "/billede"].includes(req.path)) {
       res.append(
@@ -354,16 +377,21 @@ app.get(
       );
     }
     if (
-      ["/kort", "/katalog"].includes(req.path) ||
+      ["/kort", "/katalog", "/tema"].includes(req.path) ||
       req.path.startsWith("/formularer/")
     )
       res.set("X-Robots-Tag", "noindex, nofollow");
-    res.sendFile(join(root, "dist/index.html"));
+    res.type("html").send(rendered.html);
   },
 );
+app.use((req, res, next) => {
+  res.set("X-Robots-Tag", "noindex, nofollow");
+  next();
+});
 app.use((err, req, res, next) => {
   if (res.headersSent) return res.destroy();
   res.set("Cache-Control", "no-store");
+  res.set("X-Robots-Tag", "noindex, nofollow");
   res.sendStatus([400, 403, 404, 413, 415].includes(err.status) ? err.status : 500);
 });
 async function check() {

@@ -5,6 +5,8 @@ import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { once } from "node:events";
+import { createHash } from "node:crypto";
+import { getPage, languages, sitePages } from "../seo-content.js";
 
 test("Private filer, offentlige opslag og adgang til svar", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "thetanet-"));
@@ -14,6 +16,16 @@ test("Private filer, offentlige opslag og adgang til svar", async (t) => {
   process.env.DATA_DIR = dir;
   process.env.TRUST_PROXY = "1";
   process.env.MAP_SOURCE = "local";
+  const realFetch = globalThis.fetch;
+  t.mock.method(globalThis, "fetch", (url, options) => {
+    if (String(url).startsWith("https://api.github.com/repos/osogdata/theta/commits")) {
+      return Promise.resolve(new Response(JSON.stringify([{
+        sha: "a".repeat(40),
+        commit: { message: "Example update", committer: { date: "2026-12-28T10:00:00Z" } },
+      }])));
+    }
+    return realFetch(url, options);
+  });
   const { default: app } = await import("../app.js");
   const server = app.listen(0, "127.0.0.1");
   t.after(() => {
@@ -30,6 +42,8 @@ test("Private filer, offentlige opslag og adgang til svar", async (t) => {
       ["/forms", "/formularer"],
       [`/f/${id}`, `/formularer/${id}`],
       ["/design/", "/design"],
+      ["/log/", "/log"],
+      ["/index.html", "/"],
     ]) {
       const response = await fetch(
         `http://127.0.0.1:${server.address().port}${from}?a=1`,
@@ -83,6 +97,65 @@ test("Private filer, offentlige opslag og adgang til svar", async (t) => {
       }
     }
     assert.equal((await call("/api/rss/forms")).status, 404);
+  });
+  await t.test("ThetaLog route, same-origin API and source links", async () => {
+    const page = await call("/log");
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get("content-type"), /text\/html/);
+    assert.match(page.headers.get("content-security-policy"), /connect-src 'self'/);
+    const result = await call("/api/log");
+    assert.equal(result.status, 200);
+    assert.equal(result.headers.get("cache-control"), "no-store");
+    assert.equal(result.headers.get("referrer-policy"), "no-referrer");
+    assert.match(result.headers.get("x-robots-tag"), /noindex/);
+    const data = await result.json();
+    assert.equal(data.entries[0].title, "Example update");
+    assert.equal(data.unavailable, false);
+  });
+  await t.test("SEO HTML, source language, crawler parity and private-page boundaries", async () => {
+    for (const path of Object.keys(sitePages)) {
+      for (const lang of languages) {
+        const response = await call(path + "?lang=" + lang + "&search=private-test-marker");
+        assert.equal(response.status, 200, path);
+        assert.equal(response.headers.get("content-language"), lang);
+        const html = await response.text();
+        const page = getPage(path, lang);
+        assert.ok(html.includes(page.title));
+        assert.ok(html.includes(page.guide[0].heading));
+        assert.ok(html.includes(`rel="canonical" href="${page.url}"`));
+        assert.ok(!html.includes("private-test-marker"));
+        if (page.index) {
+          const schema = html.match(/<script type="application\/ld\+json" id="site-schema">([\s\S]*?)<\/script>/)[1];
+          const hash = createHash("sha256").update(schema).digest("base64");
+          assert.ok(response.headers.get("content-security-policy").includes(`'sha256-${hash}'`));
+          assert.equal(response.headers.get("x-robots-tag"), null);
+        } else {
+          assert.match(response.headers.get("x-robots-tag"), /noindex/);
+          assert.match(html, /name="robots" content="noindex, nofollow"/);
+        }
+      }
+    }
+    const url = `http://127.0.0.1:${server.address().port}/qr?lang=en`;
+    const regular = await (await fetch(url)).text();
+    const bot = await (await fetch(url, { headers: { "User-Agent": "OAI-SearchBot", Host: "untrusted.example" } })).text();
+    assert.equal(bot, regular);
+    assert.ok(!bot.includes("untrusted.example"));
+    const privateId = "c".repeat(48);
+    const privatePage = await call("/formularer/" + privateId);
+    assert.equal(privatePage.headers.get("cache-control"), "private, no-store");
+    assert.ok(!(await privatePage.text()).includes(privateId));
+    for (const path of ["/robots.txt", "/sitemap.xml", "/llms.txt", "/llms.en.txt", "/llms-full.txt", "/llms-full.en.txt"]) {
+      const response = await call(path);
+      assert.equal(response.status, 200, path);
+      assert.doesNotMatch(await response.text(), /private-test-marker/);
+    }
+    const image = await call("/social/forside-da-v1.jpg", "HEAD");
+    assert.equal(image.status, 200);
+    assert.match(image.headers.get("content-type"), /image\/jpeg/);
+    assert.equal(image.headers.get("cross-origin-resource-policy"), "cross-origin");
+    const missing = await call("/not-a-real-page");
+    assert.equal(missing.status, 404);
+    assert.match(missing.headers.get("x-robots-tag"), /noindex/);
   });
   assert.equal((await call("/api/forms", "POST", {})).status, 400);
   const form = await call("/api/forms", "POST", {

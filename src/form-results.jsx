@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { blank, kind, optionLabel } from "../form-model";
+import { ask } from "./site-dialog.js";
 
 const optionText = (x) =>
   typeof x === "string" ? x : `${x.option}: ${x.text}`;
@@ -376,9 +377,9 @@ export default function Results({ data, t, english, busy, act }) {
           <button
             className="danger"
             disabled={busy}
-            onClick={() => {
+            onClick={async () => {
               if (
-                confirm(
+                await ask(
                   t(
                     "Slet denne besvarelse permanent?",
                     "Delete this response permanently?",

@@ -580,3 +580,30 @@
     font-size: 12px;
   }
 }
+.editor dialog.saved {
+  width: min(620px, 92vw);
+}
+.saved-list {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+  display: grid;
+  gap: 10px;
+}
+.saved-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+}
+.saved-list .row {
+  flex-wrap: wrap;
+}
+.saved-list time {
+  font-size: 13px;
+  color: var(--muted);
+}

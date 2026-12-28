@@ -310,7 +310,7 @@ export function Directory({ t, id, english }) {
           title:
             count > 1 ? `${count} ${t("grupper", "groups")}` : groupLabel(item),
           icon: L.divIcon({
-            className: group.some((entry) => entry.area)
+            className: group.every((entry) => entry.area)
               ? "group-marker area-marker"
               : "group-marker",
             iconSize: [size, size],
@@ -397,8 +397,8 @@ export function Directory({ t, id, english }) {
           {rows?.some((entry) => entry.area) && (
             <small>
               {t(
-                "En stiplet kant betyder, at mindst én gruppe kun har angivet et område. Markøren viser ikke en mødeadresse.",
-                "A dashed border means at least one group specified only an area. The marker does not indicate a meeting address.",
+                "En stiplet kant betyder, at alle grupper i cirklen kun har angivet et omtrentligt område. En hel kant betyder, at mindst én gruppe har en præcis placering.",
+                "A dashed border means all groups in the circle specified only an approximate area. A solid border means at least one group has a precise location.",
               )}
             </small>
           )}
@@ -461,6 +461,7 @@ export function Directory({ t, id, english }) {
   );
 }
 import { incidents, day, ok } from "./status";
+import { downloadLocalData } from "./local-data.js";
 export function Status({ t, english }) {
   const data = useFeed("status");
   if (!data) return <Loading {...{ data, t }} />;
@@ -669,6 +670,7 @@ export function ThetaRSS({ t, english }) {
       {feed("releases", t("Udgivelser", "Releases"))}
       {feed("tags", t("Nye Git-tags", "New Git tags"))}
       {feed("commits/main", t("Kodeændringer på main", "Commits on main"))}
+      <p>{t("Læs også opdateringerne i ", "You can also read updates in ")}<a href="/log">ThetaLog</a>.</p>
       <FeedGuide t={t} />
     </>
   );
@@ -679,8 +681,8 @@ function AboutIntro({ t }) {
         <>
           <p>
             {t(
-              "ThetaNet er et uofficielt fællesskabsprojekt med ni gratis værktøjer til dig, der bruger Theta. Alle værktøjer findes på dansk og engelsk og kan bruges uden login.",
-              "ThetaNet is an unofficial community project offering nine free tools for people who use Theta. All tools are available in Danish and English, with no sign-in required.",
+              "ThetaNet er et uofficielt fællesskabsprojekt med elleve gratis værktøjer til dig, der bruger Theta. Alle værktøjer findes på dansk og engelsk og kan bruges uden login.",
+              "ThetaNet is an unofficial community project offering eleven free tools for people who use Theta. All tools are available in Danish and English, with no sign-in required.",
             )}
           </p>
           <p>
@@ -716,6 +718,10 @@ function AboutIntro({ t }) {
               <a href="/status">ThetaStatus</a>
               {t(", eller følg driften i din RSS-læser med ", " or follow service updates in your feed reader with ")}
               <a href="/rss">ThetaRSS</a>.
+            </li>
+            <li>
+              {t("Følg kodeændringer i Theta og nyt fra ThetaNet i ", "Follow Theta commits and ThetaNet updates in ")}
+              <a href="/log">ThetaLog</a>.
             </li>
           </ul>
           <h2>{t("Privatliv", "Privacy")}</h2>
@@ -814,8 +820,8 @@ export function Legal({ t, id, info }) {
           )}</p>
           <p>
             {t(
-              "Vi bruger ingen cookies, annoncer eller analyseværktøjer og sælger ingen data. Dit valg af sprog og tema gemmes lokalt i din browser, til du rydder hjemmesidedata. QR-koder, regler og billeder behandles i browseren. ThetaDesign sender ikke billeder eller projekter til serveren. En gemt projektfil indeholder også skjulte lag og de dele af billederne, du har beskåret væk.",
-              "We use no cookies, advertising or analytics and sell no data. Your language and theme preferences stay in browser storage until you clear site data. QR codes, rules and images are processed in the browser. ThetaDesign never sends images or projects to the server. Saved project files include hidden layers and cropped-out image areas.",
+              "Vi bruger ingen cookies, annoncer eller analyseværktøjer og sælger ingen data. Dit valg af sprog og tema gemmes lokalt i din browser, til du rydder hjemmesidedata. QR-koder, regler og billeder behandles i browseren. ThetaDesign sender ikke billeder eller projekter til serveren. ThetaTema-temaer laves i browseren og gemmes kun, når du henter filen eller sender temaet til udvidelsen. En gemt projektfil indeholder også skjulte lag og de dele af billederne, du har beskåret væk. Designs, du selv gemmer med Gem i ThetaDesign, ligger kun i din browsers lager, til du sletter dem eller rydder webstedets data.",
+              "We use no cookies, advertising or analytics and sell no data. Your language and theme preferences stay in browser storage until you clear site data. QR codes, rules and images are processed in the browser. ThetaDesign never sends images or projects to the server. ThetaTema themes are made in the browser and kept only when you download the file or send the theme to the extension. Saved project files include hidden layers and cropped-out image areas. Designs you save with Save in ThetaDesign stay only in your browser’s storage until you delete them or clear site data.",
             )}
           </p>
           <p>
@@ -834,6 +840,10 @@ export function Legal({ t, id, info }) {
             )}
           </p>
           <h2>{t("Eksterne tjenester", "External services")}</h2>
+          <p>{t(
+            "ThetaLog henter de seneste 30 kodeændringer fra osogdata/theta via GitHubs API. ThetaNets server kontakter GitHub højst én gang i timen ved besøg, uden at videresende din IP-adresse, browseroplysninger eller søgning. Kun titel, dato, commit-id og link gemmes i hukommelsen i op til 24 timer. Søgninger og filtre behandles i browseren. GitHub og Theta modtager almindelige forbindelsesoplysninger, når du åbner deres eksterne links.",
+            "ThetaLog fetches the latest 30 commits from osogdata/theta using GitHub’s API. On visits, ThetaNet’s server contacts GitHub at most once an hour, without forwarding your IP address, browser details or search. Only the title, date, commit ID and link are kept in memory for up to 24 hours. Searches and filters are processed in your browser. GitHub and Theta receive normal connection information when you open their external links.",
+          )}</p>
           <p>
             {t(
               "Serveren tjekker Thetas forside og henter ved automatisk opdatering gruppedata uden at videresende din IP-adresse eller søgning. Gruppenavne, koordinater og links gemmes i hukommelsen i op til 24 timer. Eksterne Atom-feeds åbnes hos GitHub. Først når du vælger at indlæse kortet, modtager OpenStreetMap din IP-adresse, browseroplysninger, webstedets domæne og det valgte kortområde. Se ",
@@ -853,6 +863,18 @@ export function Legal({ t, id, info }) {
               "Du kan bede om indsigt, rettelse, sletning, begrænsning eller dataportabilitet, hvor det gælder, gøre indsigelse og klage til Datatilsynet. Vi kan ikke altid knytte anonyme svar til dig.",
               "You may request access, correction, erasure, restriction or portability where applicable, object to processing and complain to the Danish Data Protection Agency. We may be unable to identify anonymous responses.",
             )}
+          </p>
+          <h2>{t("Download dine data", "Download your data")}</h2>
+          <p>
+            {t(
+              "Knappen laver en JSON-fil med alt, ThetaNet har gemt i denne browser: sprog, tema, egne ThetaDesign-designs og formularkladder. Filen laves lokalt og sendes ikke til os. Formularer, der ligger på serveren, indgår ikke; dem administrerer du via dit administrationslink.",
+              "The button creates a JSON file with everything ThetaNet has stored in this browser: language, theme, your ThetaDesign designs and form drafts. The file is created locally and is not sent to us. Forms stored on the server are not included; manage them with your admin link.",
+            )}
+          </p>
+          <p>
+            <button className="primary" onClick={downloadLocalData}>
+              {t("Download data som JSON", "Download data as JSON")}
+            </button>
           </p>
         </>
       )}

@@ -47,6 +47,8 @@ import {
   types,
 } from "./model";
 import { paint } from "./draw";
+import * as library from "./library";
+import { ask, notify } from "../site-dialog.js";
 import Stage from "./Stage";
 import "./studio.css";
 
@@ -229,7 +231,7 @@ function Export({ t, d, advanced, close }) {
       );
       close();
     } catch {
-      alert(t("Prøv en mindre opløsning.", "Try a smaller size."));
+      await notify(t("Prøv en mindre opløsning.", "Try a smaller size."));
       wait(false);
     }
   }
@@ -299,6 +301,12 @@ export default function Editor({ t, english }) {
     [busy, wait] = useState(false);
   const [url, setUrl] = useState(""),
     [panel, tab] = useState(0);
+  const [openId, setOpenId] = useState(null),
+    [saved, setSaved] = useState(library.list),
+    [entry, setEntry] = useState(""),
+    [editing, setEditing] = useState(null),
+    [draftName, setDraftName] = useState("");
+  const savedDialog = useRef();
   const [mobile, setMobile] = useState(
     () => matchMedia("(max-width:900px)").matches,
   );
@@ -354,6 +362,7 @@ export default function Editor({ t, english }) {
     history.current = { past: [], future: [] };
     clipboard.current = [];
     select([]);
+    setOpenId(null);
     setUrl("");
     setZoom(100);
     update(scene);
@@ -435,7 +444,7 @@ export default function Editor({ t, english }) {
     try {
       await fn();
     } catch {
-      alert(
+      await notify(
         t(
           "Filen kunne ikke behandles. Kontrollér format og størrelse.",
           "Could not process file. Check its type and size.",
@@ -464,9 +473,9 @@ export default function Editor({ t, english }) {
     if (r && role(r)?.locked) return;
     local(async () => picture(await pixels(file), r));
   }
-  function save() {
+  async function save() {
     if (
-      confirm(
+      await ask(
         t(
           "Projektfilen indeholder også skjulte lag og ubeskårne billeder. Gem lokalt?",
           "Project includes hidden layers and uncropped images. Save locally?",
@@ -477,18 +486,94 @@ export default function Editor({ t, english }) {
         saveFile(project(d), "ThetaDesign.thetadesign");
         dirty.current = false;
       } catch {
-        alert(t("Projektet er for stort.", "Project too large."));
+        await notify(t("Projektet er for stort.", "Project too large."));
       }
     }
   }
-  const replace = () =>
+  async function keep(name, id) {
+    try {
+      const next = await library.store(current.current, name, id);
+      setOpenId(next);
+      dirty.current = false;
+      setSaved(library.list());
+      return true;
+    } catch (error) {
+      await notify(
+        error.message === "limit"
+          ? t(
+              "Du har nået grænsen på 50 gemte designs. Slet et design, før du gemmer et nyt.",
+              "You have reached the limit of 50 saved designs. Delete one before saving a new one.",
+            )
+          : error.message === "full"
+            ? t(
+                "Browserens lager er fuldt. Slet gamle designs, eller hent en projektfil i stedet.",
+                "Browser storage is full. Delete older designs, or download a project file instead.",
+              )
+            : t("Projektet er for stort.", "Project too large."),
+      );
+      return false;
+    }
+  }
+  function quickSave() {
+    const found = saved.find((s) => s.id === openId);
+    if (found) keep(found.name, found.id);
+    else savedDialog.current.showModal();
+  }
+  async function openSaved(id) {
+    if (!(await replace())) return;
+    const file = library.open(id);
+    if (!file) return setSaved(library.list());
+    try {
+      reset(await openProject(file));
+      setOpenId(id);
+      savedDialog.current.close();
+    } catch {
+      await notify(
+        t(
+          "Det gemte design kunne ikke åbnes. Kontrollér, at browserens data ikke er ændret.",
+          "The saved design could not be opened. Check that the browser data has not changed.",
+        ),
+      );
+    }
+  }
+  function renameSaved(id) {
+    library.rename(id, draftName);
+    setEditing(null);
+    setSaved(library.list());
+  }
+  async function removeSaved(found) {
+    if (
+      await ask(
+        t(
+          `Slet "${found.name}"? Det kan ikke fortrydes.`,
+          `Delete "${found.name}"? This cannot be undone.`,
+        ),
+      )
+    ) {
+      library.remove(found.id);
+      if (openId === found.id) setOpenId(null);
+      setSaved(library.list());
+    }
+  }
+  async function overwriteSaved(found) {
+    if (
+      await ask(
+        t(
+          `Overskriv "${found.name}" med det design, du arbejder på?`,
+          `Overwrite "${found.name}" with the design you are working on?`,
+        ),
+      )
+    )
+      keep(found.name, found.id);
+  }
+  const replace = async () =>
     !dirty.current ||
-    confirm(
+    (await ask(
       t(
         "Erstat dit nuværende design og ryd historikken?",
         "Replace your design and clear history?",
       ),
-    );
+    ));
   useEffect(() => {
     const mq = matchMedia("(max-width:900px)");
     const onResize = () => setMobile(mq.matches);
@@ -819,8 +904,8 @@ export default function Editor({ t, english }) {
         </button>
         <Picker
           project
-          onFile={(file) => {
-            if (replace()) local(async () => reset(await openProject(file)));
+          onFile={async (file) => {
+            if (await replace()) local(async () => reset(await openProject(file)));
           }}
         >
           <FolderOpen size={16} />
@@ -1065,9 +1150,9 @@ export default function Editor({ t, english }) {
         <IconButton
           icon={RotateCcw}
           label={t("Nulstil", "Reset")}
-          onClick={() => {
+          onClick={async () => {
             if (
-              confirm(
+              await ask(
                 t(
                   "Ryd hele projektet og historikken?",
                   "Clear the project and history?",
@@ -1084,6 +1169,104 @@ export default function Editor({ t, english }) {
             onClick={save}
           />
         )}
+        <button
+          className="secondary"
+          title={t("Gem i denne browser", "Save in this browser")}
+          onClick={quickSave}
+        >
+          <Save size={16} />
+          {t("Gem", "Save")}
+        </button>
+        <button className="secondary" onClick={() => savedDialog.current.showModal()}>
+          <FolderOpen size={16} />
+          {t("Mine kreationer", "My designs")}
+        </button>
+        <dialog ref={savedDialog} className="saved">
+          <h2>{t("Mine kreationer", "My designs")}</h2>
+          <p>
+            {t(
+              "Gemmes kun i denne browser, når du selv vælger Gem. Gemte designs indeholder skjulte lag og ubeskårne billeder. Slet dem på delte enheder.",
+              "Saved only in this browser when you choose Save. Saved designs include hidden layers and uncropped images. Delete them on shared devices.",
+            )}
+          </p>
+          <div className="row">
+            <label>
+              {t("Navn", "Name")}
+              <input
+                value={entry}
+                maxLength={80}
+                placeholder="ThetaDesign"
+                onChange={(e) => setEntry(e.target.value)}
+              />
+            </label>
+            <button
+              className="primary"
+              onClick={async () => {
+                if (await keep(entry)) setEntry("");
+              }}
+            >
+              <Save size={16} />
+              {t("Gem som nyt", "Save as new")}
+            </button>
+          </div>
+          {saved.length ? (
+            <ul className="saved-list">
+              {saved.map((s) => (
+                <li key={s.id}>
+                  {editing === s.id ? (
+                    <div className="row">
+                      <input
+                        aria-label={t("Nyt navn", "New name")}
+                        value={draftName}
+                        maxLength={80}
+                        onChange={(e) => setDraftName(e.target.value)}
+                      />
+                      <button className="primary" onClick={() => renameSaved(s.id)}>
+                        {t("Gem navn", "Save name")}
+                      </button>
+                      <button onClick={() => setEditing(null)}>
+                        {t("Annullér", "Cancel")}
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div>
+                        <strong>{s.name}</strong>
+                        {s.id === openId && <span> · {t("Åbent nu", "Open now")}</span>}
+                        <br />
+                        <time dateTime={s.updated}>
+                          {new Date(s.updated).toLocaleString(english ? "en-GB" : "da-DK")}
+                        </time>
+                      </div>
+                      <div className="row">
+                        <button onClick={() => openSaved(s.id)}>{t("Åbn", "Open")}</button>
+                        <button onClick={() => overwriteSaved(s)}>
+                          {t("Overskriv med nuværende", "Overwrite with current")}
+                        </button>
+                        <button
+                          onClick={() => {
+                            setEditing(s.id);
+                            setDraftName(s.name);
+                          }}
+                        >
+                          {t("Omdøb", "Rename")}
+                        </button>
+                        <button onClick={() => removeSaved(s)}>{t("Slet", "Delete")}</button>
+                      </div>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>{t("Ingen gemte designs endnu.", "No saved designs yet.")}</p>
+          )}
+          <div className="row">
+            <button onClick={() => savedDialog.current.close()}>
+              {t("Luk", "Close")}
+            </button>
+          </div>
+        </dialog>
         <StudioKit
           {...{ d, t, revision }}
           apply={(scene) => {

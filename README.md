@@ -1,19 +1,50 @@
 # ThetaNet
 
-En verden af muligheder omkring Theta. Uofficielt projekt med ni værktøjer på dansk og engelsk, uden login, annoncer, cookies eller salg. React, Vite, Node.js og Express. Egen kode er MIT-licenseret. [Theta](https://github.com/osogdata/theta) og dets varemærker tilhører Os & Data FMBA. Logo og illustration er lavet til ThetaNet. Afklar navnebrug med rettighedshaveren før offentlig lancering.
+En verden af muligheder omkring Theta. Uofficielt projekt med elleve værktøjer på dansk og engelsk, uden login, annoncer, cookies eller salg. React, Vite, Node.js og Express. Egen kode er MIT-licenseret. [Theta](https://github.com/osogdata/theta) og dets varemærker tilhører Os & Data FMBA. Logo og illustration er lavet til ThetaNet. Afklar navnebrug med rettighedshaveren før offentlig lancering.
 
 ## Webadresser
 
-De offentlige adresser er danske på begge sprog. Sprogskift ændrer kun sidernes indhold.
+De offentlige stinavne er danske på begge sprog. Dansk bruger den almindelige adresse; `?lang=en` giver en direkte engelsk version med engelsk HTML og metadata. `?lang=da` vælger udtrykkeligt dansk. Sprogskift bevarer den aktuelle visning og opdaterer adressen uden genindlæsning.
 
 - Forside: `/` og `/#vaerktoejer`
-- Værktøjer: `/kort`, `/status`, `/qr`, `/formularer`, `/regler`, `/design`, `/billede`, `/katalog`, `/rss`
+- Værktøjer: `/kort`, `/status`, `/qr`, `/formularer`, `/regler`, `/design`, `/billede`, `/tema`, `/katalog`, `/rss`, `/log`
 - ThetaBillede: JPG, PNG og WebP behandles lokalt i Canvas. Vælg 2–12 billeder til en collage. Eksport genkoder pixels uden originale metadata. Ingen upload eller automatisk lagring. Bevar `connect-src 'none'` på `/billede` ved udgivelse.
 - ThetaRSS: `/api/status/rss` samt `/api/rss/{nedbrud,genoprettet,langsom,maalinger,katalog}`. Tilføj `?lang=en` for engelsk. Driftsfeeds viser op til 50 poster. Eksterne Atom-links åbnes direkte hos GitHub.
 - Delte formularer: `/formularer/<id>`. Det private administrationslink har desuden en nøgle efter `#`.
 - Information: `/om`, `/vilkaar`, `/privatliv`
 
 Serveren viderestiller gamle adresser med HTTP 308. API-adresserne under `/api/` er uændrede.
+
+## SEO, linkforhåndsvisninger og LLM-søgning
+
+- `seo-content.js` er fælles kilde til sidetitler, meta descriptions, synlige beskrivelser, sproglinks og genererede oversigter. Opdatér begge sprog, når funktioner ændres. Der bruges ingen eksterne SEO-, analyse- eller oversættelsestjenester.
+- `seo.js` leverer sidetilpasset HTML fra Node-serveren: overskrift, tekst og links findes **før JavaScript**. React tilføjer værktøjerne og viser de samme vejledningstekster. Forsiden forudgenereres også i `dist/index.html`. Vite-devserveren bruger samme renderer; en ren statisk SPA-host eller `vite preview` erstatter ikke produktionsserverens siderendering.
+- Metadata omfatter canonical, gensidige `hreflang`-links (`da`, `en`, `x-default`), Open Graph, X/Twitter-kort, billedmål og alt-tekst. Kun den kanoniske adresse og sproget indgår, aldrig brugerens søgninger, andre query-parametre eller formular-id'er.
+- JSON-LD beskriver ThetaNet som projekt, website, side, brødkrummer og relevante webværktøjer. Ingen opdigtede anmeldelser eller officielle tilknytninger. Serveren tillader netop sidens JSON-LD via en CSP-hash; øvrig scriptpolitik og lokale editorers netværksblokering bevares.
+- `/robots.txt` tillader offentlige sider for almindelige søge- og AI-søgecrawlere og udelukker API'er og delte formularstier. Eksisterende `noindex` for kort, katalog og formularer bevares. Disse sider indgår ikke i sitemap eller LLM-oversigter. Robots-regler og `noindex` er ikke adgangskontrol.
+- `/sitemap.xml` indeholder de indekserbare sider på begge sprog, med korrekte kanoniske adresser og uden konstruerede opdateringsdatoer. `/index.html` og afsluttende skråstreger viderestilles.
+- `/llms.txt`, `/llms.en.txt`, `/llms-full.txt` og `/llms-full.en.txt` giver korte og udvidede tekstoversigter med kildelinks. `llms.txt` er en supplerende, endnu ikke universelt understøttet konvention; almindelig HTML, crawlbarhed og kildeindhold er stadig afgørende for søge- og LLM-tjenester.
+
+### Delingsbilleder
+
+`npm run build` genererer billeder og søgefiler lokalt med Sharp før Vite. Brug `npm run seo:assets` til kun at opdatere disse filer. Generatoren er `scripts/generate-seo.mjs`.
+
+- **1200 × 630 JPG**: 14 sider × 2 sprog. Eksempel: `/social/log-da-v1.jpg`. Disse billeder bruges automatisk i Open Graph og X/Twitter og kan bruges til bl.a. Facebook, LinkedIn, chat og linkdeling.
+- **1080 × 1080 JPG**: `/social/thetanet-square-da-v1.jpg` og `-en-v1.jpg` til kvadratiske opslag, fx Instagram.
+- **1080 × 1920 JPG**: `/social/thetanet-story-da-v1.jpg` og `-en-v1.jpg` til Stories og andre lodrette opslag. De skal uploades manuelt til mediet; et link vælger ikke automatisk et Story-billede.
+- `/social/images.json` angiver alle filnavne, sprog, mål og alt-tekster. Logo, favicon og Apple-touch-ikon findes under `/icons/`. Billederne bygger på projektets eksisterende logo, uden persondata eller eksterne billeder.
+- Opdatér `socialVersion` i `seo-content.js`, når eksisterende delingsbilleder ændres, så nye billedadresser kan bryde sociale mediers cache.
+
+### Udgivelse og verifikation
+
+Kør `npm ci --include=dev`, `npm run build`, `npm test` og genstart Node/PM2. Medtag `seo.js`, `seo-content.js`, `src/thetanet-log.js`, `vite.config.js`, `scripts/`, de opdaterede pakke-/låsefiler og de øvrige eksisterende serverfiler. Synkronisér kildeudgivelsen i `Kildekode/`, inklusive de genererede offentlige aktiver, men aldrig driftsdata eller nøgler.
+
+Canonical og sitemap bruger `https://thetanet.dk`, ikke den indgående Host-header. Ved en bevidst domæneflytning skal `siteOrigin` ændres og projektet bygges igen. Efter udgivelse:
+
+1. Kontrollér `curl https://thetanet.dk/design` og `curl 'https://thetanet.dk/design?lang=en'`: titel, beskrivelse, indhold, canonical og JSON-LD skal være i HTML-responsen.
+2. Indsend `https://thetanet.dk/sitemap.xml` i Google Search Console og Bing Webmaster Tools fra domæneejerens konti.
+3. Kontrollér repræsentative links med platformenes preview-/inspektionsværktøjer. De kan cache gamle forhåndsvisninger; bed om genindlæsning efter udgivelse.
+4. Verificér strukturerede data og faktiske søgeresultater efter crawl. Indeksering, rangering og optagelse i AI-svar bestemmes af de enkelte tjenester, ikke af metadata alene.
 
 ## Lokalt
 
@@ -100,10 +131,30 @@ Nye designs starter som gruppebanner (1800 × 600). Gruppebanner (3:1), begivenh
 - Ctrl/Cmd + Z, Y, C, V, D og S: fortryd, gentag, kopiér, indsæt, duplikér og gem projekt. Brug piletaster til at flytte og Delete til at slette.
 - Vælg **Hent billede** for PNG eller JPG. Avanceret giver også WebP i understøttede browsere og 2×/3× op til 20 megapixel og 8192 px pr. side. Vælg **Projekt** for at gemme eller åbne `.thetadesign`. Ingen automatisk lagring. Gem inden du forlader editoren.
 - Editorens billedbehandling foregår lokalt med Canvas. Ingen upload eller eksterne billedlinks. Brug produktionsserveren, som sætter `connect-src 'none'` på `/design`. Programfiler og skrifttyper leveres fra egen server. PNG, JPG og WebP indlæses som pixels uden originale filmetadata (maks. 32 MiB pr. fil, nedskaleres til højst 10 megapixel og 4096 px pr. side).
+- **Mine kreationer** (knap **Gem** og **Mine kreationer**): Gemmes kun når brugeren selv vælger Gem. Designs ligger i `localStorage` under nøglen `thetadesign-projects`, kun i den pågældende browser, og sendes aldrig til serveren. Der er højst 50 designs, og hver gemmes som projektdata med skjulte lag og ubeskårne billeder. Brugeren kan åbne, omdøbe, overskrive med det aktuelle design og slette. Der gemmes ingen automatisk kopi. Kodestedet er `src/design/library.js`.
+- **Download data** (`/privatliv`): laver en JSON-fil med alt, ThetaNet har gemt i `localStorage` i brugerens browser (sprog, tema, `thetadesign-projects` og formularkladder). Filen laves lokalt uden netværkskald. Kodestedet er `src/local-data.js`. Serverdata indgår ikke.
 - Projektfiler indeholder **også skjulte lag og ubeskårne billeder**. Del kun det eksporterede billede, hvis du vil holde dem private. Projektgrænser: 100 MiB, 500 lag, 100 billeder og 60 megapixel samlet. Browserens hukommelse kan begrænse store projekter yderligere.
 - Skrifttyperne Inter, Montserrat, Nunito, Roboto Slab og Playfair Display leveres via Fontsource under SIL Open Font License. Se `public/licenses/`.
 
+## ThetaTema og ThetaNet Chrome Extension
+
+**ThetaTema** (`/tema`) laver et tema til Theta med seks farver for lys og mørk tilstand. Siden udleder Thetas temavariabler (`--background`, `--surface`, `--primary`, `--accent`, `--border` m.fl.) og kontrollerer tekst (4,5:1) og kanter (3:1). Temaet laves, vises og gemmes kun i browseren. Det hentes som `.thetatema.json`, kan åbnes igen, eller sendes med `window.postMessage` til udvidelsen. Kodestedet er `src/tema-model.js` og `src/ThetaTema.jsx`; tests ligger i `test/tema-model.test.js`.
+
+**ThetaNet Chrome Extension** ligger i `ThetaNet-Chrome-Extension/` (den indlæsbare udvidelse) med kildekoden i `ThetaNet-Chrome-Extension-Kildekode/`. Udvidelsen bygges med `npm run build` i kildekodemappen. Den har kun tilladelsen `storage`, sender ingen data og viser kun temaet på app.theta.dk. Den er ikke i Chrome Web Store; installér den lokalt via `chrome://extensions` med udviklertilstand. Serverruten for `/tema` ligger i `app.js`, og siden er beskrevet i `seo-content.js`.
+
 ## Manuel redigering
+
+### ThetaLog
+
+`/log` viser en uofficiel tidslinje med kildefilter og lokal søgning samt link til [Thetas officielle changelog](https://app.theta.dk/om/nyheder/changelog).
+
+- `/api/log` henter ved besøg de seneste 30 commits fra standardgrenen i `osogdata/theta` via `https://api.github.com/repos/osogdata/theta/commits?per_page=30`. Højst ét forsøg i timen pr. serverproces, 12 sekunders timeout og højst 1 MiB svar. Ingen token nødvendig; GitHubs offentlige rate limit gælder.
+- Serveren videresender ingen besøgsoplysninger. Kun første linje af commit-beskeden (maks. 300 tegn), dato, commit-id og konstrueret GitHub-link beholdes i hukommelsen i op til 24 timer. Ingen forfatternavne, e-mails, avatarer eller fulde beskeder gemmes. Ved fejl markeres et cachet resultat som forældet; efter 24 timer vises en fejltilstand i stedet. ThetaNets lokale historik er stadig tilgængelig.
+- GitHub-titler beholdes på originalsproget. Kodeændringer er ikke bekræftede udgivelser. Ingen automatisk oversættelse eller kontakt fra browseren til GitHub.
+- Vedligehold ThetaNets egne dokumenterede ændringer i `src/thetanet-log.js`, nyeste først, med stabilt id, faktisk dato (`YYYY-MM-DD`), dansk/engelsk titel og ændringspunkter. Historikken starter 28. december 2026; tidligere udgivelsesdatoer er ikke rekonstrueret. Byg igen efter ændringer.
+- Medtag `theta-log.js` ved drift, og opdatér samme filer i `Kildekode/` ved udgivelse.
+
+### Lokale opslag
 
 Redigér filerne som UTF-8 i `DATA_DIR` (standard `data/`). De indeholder hver en JSON-liste, oprindeligt `[]`. Erstat eksempeldata med virkelige opslag, som må offentliggøres. Gem gyldig JSON; serveren læser filen ved næste forespørgsel. Genstart er unødvendig.
 

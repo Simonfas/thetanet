@@ -5,7 +5,8 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "vite build",
+    "build": "node scripts/generate-seo.mjs && vite build",
+    "seo:assets": "node scripts/generate-seo.mjs",
     "start": "node server.js",
     "test": "node --test test"
   },
@@ -27,6 +28,7 @@
     "qrcode": "^1.5.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "sharp": "^0.35.6",
     "vite": "^6.4.1"
   }
 }
