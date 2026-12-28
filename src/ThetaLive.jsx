@@ -235,8 +235,8 @@ export default function ThetaLive({ t, english }) {
 
       <section className="box live-notes">
         <p>{t(
-          "Tallet er det samme, som Thetas Grupper-side viser uden filter. Heraf offentlige svarer til filteret Kun offentlige grupper. Skjulte grupper er ikke med. ThetaNets server henter tallene højst hvert minut. Din browser kontakter ikke Theta for at vise dem.",
-          "The number matches Theta's Groups page without a filter. Of which public matches the Only public groups filter. Hidden groups are not included. ThetaNet's server fetches the counts at most once a minute. Your browser does not contact Theta to show them.",
+          "Tallet er det samme, som Thetas Grupper-side viser uden filter. Heraf offentlige svarer til filteret Kun offentlige grupper. Skjulte grupper er ikke med. ThetaNets server henter tallene højst én gang i timen. Din browser kontakter ikke Theta for at vise dem.",
+          "The number matches Theta's Groups page without a filter. Of which public matches the Only public groups filter. Hidden groups are not included. ThetaNet's server fetches the counts at most once an hour. Your browser does not contact Theta to show them.",
         )}</p>
         <a href="https://app.theta.dk/grupper" target="_blank" rel="noreferrer">
           {t("Se grupperne på Theta", "See the groups on Theta")} <ArrowUpRight size={16} aria-hidden="true" />

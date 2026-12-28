@@ -1,4 +1,3 @@
-const minute = 60000;
 const hour = 3600000;
 const day = 86400000;
 const keepDays = 730;
@@ -81,13 +80,13 @@ export function createLiveFeed({ request = fetch, store, now = Date.now } = {}) 
     } catch {
       failed = true;
     } finally {
-      retryAt = now() + minute;
+      retryAt = now() + hour;
       pending = undefined;
     }
   }
 
   return async function load() {
-    const fresh = current && now() - current.updated < minute;
+    const fresh = current && now() - current.updated < hour;
     if (!fresh && now() >= retryAt && !pending) pending = refresh();
     if (pending) await pending;
     return {

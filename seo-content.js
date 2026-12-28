@@ -169,8 +169,8 @@ export const sitePages = {
     ],
     guide: [
       section(["Tallene og hvor de kommer fra", "The numbers and where they come from"], [
-        "ThetaLive viser antallet af synlige grupper og offentlige grupper fra Thetas API, samme tal som Grupper-siden bruger. Serveren henter tallene højst hvert minut og gemmer de samlede antal én gang i timen. Der gemmes ingen personer, grupper eller indhold.",
-        "ThetaLive shows the number of visible groups and public groups from Theta's API, the same figures the Groups page uses. The server fetches the counts at most once a minute and stores the totals once an hour. No people, groups or content are stored.",
+        "ThetaLive viser antallet af synlige grupper og offentlige grupper fra Thetas API, samme tal som Grupper-siden bruger. Serveren henter tallene højst én gang i timen og gemmer de samlede antal én gang i timen. Der gemmes ingen personer, grupper eller indhold.",
+        "ThetaLive shows the number of visible groups and public groups from Theta's API, the same figures the Groups page uses. The server fetches the counts at most once an hour and stores the totals once an hour. No people, groups or content are stored.",
       ]),
       section(["Vækst, milepæle og prognoser", "Growth, milestones and forecasts"], [
         "Historikken starter, når ThetaLive tages i brug, så grafen og væksttallene kun dækker den tid, der er målt. Prognoser bygges på de seneste 14 dage og er et skøn, ikke en garanti.",

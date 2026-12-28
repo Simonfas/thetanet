@@ -38,12 +38,33 @@ test("live count uses the Grupper page total and the public filter, stored hourl
   assert.deepEqual(Object.keys(first).sort(), ["groups", "history", "publicGroups", "stale", "unavailable", "updated"]);
   assert.equal(store.saved.length, 1);
 
-  time += 30000;
+  time += 30 * minute;
   counts.groups = 22310;
-  assert.equal((await load()).groups, 22296, "cached for a minute");
-  time += minute * 5;
+  assert.equal((await load()).groups, 22296, "cached for an hour");
+  time += hour;
   assert.equal((await load()).groups, 22310);
-  assert.equal(store.saved.length, 1, "no second sample inside the same hour");
+  assert.equal(store.saved.length, 2, "one new stored sample per hour");
+});
+
+test("Theta is asked at most once an hour, for each count, however often the page is viewed", async () => {
+  let time = Date.UTC(2026, 11, 28, 10);
+  const calls = [];
+  const load = createLiveFeed({
+    store: memoryStore(),
+    now: () => time,
+    request: async (url) => {
+      calls.push(url);
+      return upstream({ groups: 1, publicGroups: 1 })(url);
+    },
+  });
+  for (let i = 0; i < 100; i++) {
+    await load();
+    time += 30000;
+  }
+  assert.equal(calls.length, 2, "many views within an hour cause one request per count");
+  time += hour;
+  await load();
+  assert.equal(calls.length, 4);
 });
 
 test("invalid upstream data is rejected and the last good count is kept", async () => {
@@ -58,7 +79,7 @@ test("invalid upstream data is rejected and the last good count is kept", async 
   });
   assert.equal((await load()).groups, 500);
   valid = false;
-  time += minute * 2;
+  time += hour + minute;
   const stale = await load();
   assert.equal(stale.groups, 500);
   assert.equal(stale.stale, true);
