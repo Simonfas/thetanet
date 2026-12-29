@@ -13,6 +13,13 @@ export function milestoneProgress(count) {
   return (count - previous) / (next - previous);
 }
 
+// Share of groups with a map location. Null when a count is missing or inconsistent.
+export function coverage(total, withoutLocation) {
+  if (total == null || withoutLocation == null || withoutLocation > total) return null;
+  const withLocation = total - withoutLocation;
+  return { withLocation, withoutLocation, share: total ? withLocation / total : 0 };
+}
+
 // Compares with the first sample within two hours of the window start, so a
 // short history never pretends to cover a longer period.
 export function changeSince(series, start, groups) {

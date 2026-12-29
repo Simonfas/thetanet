@@ -34,8 +34,8 @@ test("live count uses the Grupper page total and the public filter, stored hourl
   const first = await load();
   assert.equal(first.groups, 22296);
   assert.equal(first.publicGroups, 12913);
-  assert.deepEqual(first.history, [{ time, groups: 22296, publicGroups: 12913 }]);
-  assert.deepEqual(Object.keys(first).sort(), ["groups", "history", "publicGroups", "stale", "unavailable", "updated"]);
+  assert.deepEqual(first.history, [{ time, groups: 22296, publicGroups: 12913, withoutLocation: 1, publicWithoutLocation: null, events: null }]);
+  assert.deepEqual(Object.keys(first).sort(), ["events", "groups", "history", "publicGroups", "publicWithoutLocation", "stale", "unavailable", "updated", "withoutLocation"]);
   assert.equal(store.saved.length, 1);
 
   time += 30 * minute;
@@ -61,10 +61,10 @@ test("Theta is asked at most once an hour, for each count, however often the pag
     await load();
     time += 30000;
   }
-  assert.equal(calls.length, 2, "many views within an hour cause one request per count");
+  assert.equal(calls.length, 3, "many views within an hour cause one request per count, including events");
   time += hour;
   await load();
-  assert.equal(calls.length, 4);
+  assert.equal(calls.length, 6);
 });
 
 test("invalid upstream data is rejected and the last good count is kept", async () => {

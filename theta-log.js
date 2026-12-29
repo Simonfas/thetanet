@@ -46,9 +46,9 @@ async function download(request) {
 // Only retain the fields displayed in ThetaLog; never forward visitor headers.
 export function createLogFeed(request = fetch, now = Date.now) {
   let cached, pending, expiry, retryAt = 0, failed = false;
-  return async function load() {
+  return async function load({ force = false } = {}) {
     if (cached && now() - cached.updated >= 24 * hour) cached = undefined;
-    if (now() >= retryAt && !pending) {
+    if ((force || now() >= retryAt) && !pending) {
       pending = download(request)
         .then((entries) => {
           cached = { entries, updated: now() };

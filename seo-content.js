@@ -1,7 +1,7 @@
 // Shared by the HTML renderer, React, search indexes and social image generator.
 // Public routes keep their Danish names; ?lang=en selects the English edition.
 export const siteOrigin = "https://thetanet.dk";
-export const socialVersion = "v1";
+export const socialVersion = "v2";
 const section = (heading, text) => ({ heading, text });
 export const sitePages = {
   "/": {
@@ -135,8 +135,8 @@ export const sitePages = {
         "Start with a template in simple mode or use layers and custom dimensions in advanced mode. Formats include a 3:1 group banner, 2:1 event image, 16:5 profile banner and 1:1 profile image.",
       ]),
       section(["Eksport og lokale projektfiler", "Exports and local project files"], [
-        "Hent grafikken som PNG eller JPG, eller gem en .thetadesign-projektfil til senere redigering. Avanceret tilstand tilbyder også WebP i understøttede browsere. Billeder og projekter behandles lokalt. En projektfil indeholder også skjulte lag og ubeskårne billeddele.",
-        "Download graphics as PNG or JPG, or save a .thetadesign project for later editing. Advanced mode also offers WebP in supported browsers. Images and projects are processed locally. A project file also includes hidden layers and uncropped image areas.",
+        "Importér bl.a. HEIC, TIFF, PSD og kamera-RAW lokalt. Hent grafikken som PNG (standard) eller JPG, eller gem en .thetadesign-projektfil til senere redigering. Avanceret tilstand tilbyder også WebP i understøttede browsere. En projektfil indeholder også skjulte lag og ubeskårne billeddele. Se formatbegrænsningerne i værktøjet.",
+        "Import formats including HEIC, TIFF, PSD and camera RAW locally. Download graphics as PNG (default) or JPG, or save a .thetadesign project for later editing. Advanced mode also offers WebP in supported browsers. A project file also includes hidden layers and uncropped image areas. See format limitations in the tool.",
       ]),
     ],
   },
@@ -145,13 +145,13 @@ export const sitePages = {
     name: ["ThetaBillede", "ThetaBillede"],
     title: ["ThetaBillede – beskær, slør og komprimér billeder", "ThetaBillede – crop, blur and compress images"],
     description: [
-      "Beskær, slør og komprimér JPG-, PNG- og WebP-billeder, eller lav en collage. Gratis billedværktøj uden upload. Hent billeder uden originale metadata.",
-      "Crop, blur and compress JPG, PNG and WebP images, or create a collage. A free image tool with no uploads. Download images without original metadata.",
+      "Beskær, slør og konvertér billeder, bl.a. HEIC, TIFF og kamera-RAW, eller lav en collage. Lokal behandling uden upload. PNG er standardoutput.",
+      "Crop, blur and convert images, including HEIC, TIFF and camera RAW, or create a collage. Local processing with no uploads. PNG is the default output.",
     ],
     guide: [
       section(["Gør billeder klar til deling", "Prepare images for sharing"], [
-        "Vælg et JPG-, PNG- eller WebP-billede for at beskære, ændre størrelse, sløre og komprimere det. Du kan også vælge 2–12 billeder og samle dem i en collage, før du henter resultatet.",
-        "Choose a JPG, PNG or WebP image to crop, resize, blur and compress it. You can also select 2–12 images and combine them into a collage before downloading the result.",
+        "Vælg et billede for at beskære, ændre størrelse, sløre og konvertére det. Ud over JPG, PNG og WebP kan du importere bl.a. HEIC, TIFF, PSD og kamera-RAW. Du kan også samle 2–12 billeder i en collage. PNG er standardoutput; se formatbegrænsningerne i værktøjet.",
+        "Choose an image to crop, resize, blur and convert it. Alongside JPG, PNG and WebP, you can import formats including HEIC, TIFF, PSD and camera RAW. You can also combine 2–12 images into a collage. PNG is the default output; see format limitations in the tool.",
       ]),
       section(["Billedredigering uden upload", "Image editing without uploads"], [
         "Billeder behandles i browserens hukommelse. Hverken billeder, filnavne eller metadata sendes til serveren. Eksport genkoder billedet uden originalens metadata; kontrollér stadig, at selve billedet kun viser det, du ønsker at dele.",
@@ -169,8 +169,8 @@ export const sitePages = {
     ],
     guide: [
       section(["Tallene og hvor de kommer fra", "The numbers and where they come from"], [
-        "ThetaLive viser antallet af synlige grupper og offentlige grupper fra Thetas API, samme tal som Grupper-siden bruger. Serveren henter tallene højst én gang i timen og gemmer de samlede antal én gang i timen. Der gemmes ingen personer, grupper eller indhold.",
-        "ThetaLive shows the number of visible groups and public groups from Theta's API, the same figures the Groups page uses. The server fetches the counts at most once an hour and stores the totals once an hour. No people, groups or content are stored.",
+        "ThetaLive viser antallet af synlige grupper, offentlige grupper og grupper med og uden kortlokation fra Thetas API, samme tal som Grupper-siden bruger. Derudover vises antallet af begivenheder, som alle kan se på Theta, de næste 7 og 30 dage. Serveren henter tallene højst én gang i timen og gemmer de samlede antal én gang i timen. Der gemmes ingen personer, grupper, begivenheder eller indhold.",
+        "ThetaLive shows the number of visible groups, public groups and groups with and without a map location from Theta's API, the same figures the Groups page uses. It also shows the number of events everyone can see on Theta over the next 7 and 30 days. The server fetches the counts at most once an hour and stores the totals once an hour. No people, groups, events or content are stored.",
       ]),
       section(["Vækst, milepæle og prognoser", "Growth, milestones and forecasts"], [
         "Historikken starter, når ThetaLive tages i brug, så grafen og væksttallene kun dækker den tid, der er målt. Prognoser bygges på de seneste 14 dage og er et skøn, ikke en garanti.",
@@ -221,8 +221,8 @@ export const sitePages = {
     name: ["ThetaRSS", "ThetaRSS"],
     title: ["ThetaRSS – følg Theta med RSS og Atom", "ThetaRSS – follow Theta with RSS and Atom"],
     description: [
-      "Følg Thetas driftsstatus, svartider, værktøjer og GitHub-opdateringer i din RSS-læser. Vælg feeds til fejl, genoprettelser, målinger og kodeændringer.",
-      "Follow Theta service status, response times, tools and GitHub updates in your feed reader. Choose feeds for failures, recoveries, checks and commits.",
+      "Følg Thetas driftsstatus, svartider, officielle nyheder, værktøjer og GitHub-opdateringer i din RSS-læser. Vælg feeds til fejl, genoprettelser, målinger, nyheder og kodeændringer.",
+      "Follow Theta service status, response times, official news, tools and GitHub updates in your feed reader. Choose feeds for failures, recoveries, checks, news and commits.",
     ],
     guide: [
       section(["Vælg de feeds, du vil følge", "Choose the feeds you want to follow"], [

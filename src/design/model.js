@@ -1,3 +1,5 @@
+import { decodeImage } from "../image-decode.js";
+
 export const fonts = [
   "Inter",
   "Montserrat",
@@ -178,13 +180,7 @@ export function saveFile(blob, name) {
 }
 // Only decoded pixels enter the scene. Drop the file name, metadata and original bytes.
 export async function pixels(file) {
-  if (
-    !file ||
-    file.size > 32 * 1024 * 1024 ||
-    !["image/png", "image/jpeg", "image/webp"].includes(file.type)
-  )
-    throw Error();
-  const bitmap = await createImageBitmap(file);
+  const bitmap = await decodeImage(file);
   try {
     const c = document.createElement("canvas");
     const scale = Math.min(

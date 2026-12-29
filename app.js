@@ -1,6 +1,8 @@
 import express from "express";
 import { createMapFeed } from "./theta-map.js";
 import { createLogFeed } from "./theta-log.js";
+import { createNewsFeed } from "./theta-news.js";
+import { createMetaFeed } from "./theta-meta.js";
 import { createLiveFeed } from "./theta-live.js";
 import { renderDocument } from "./seo.js";
 import helmet from "helmet";
@@ -70,6 +72,10 @@ app.use((req, res, next) => {
   if (req.path !== "/kort") {
     res.set("Referrer-Policy", "no-referrer");
     res.append("Content-Security-Policy", "img-src 'self' data: blob:");
+  }
+  if (/^\/assets\/image-worker-[\w-]+\.js$/.test(req.path)) {
+    // The converter has no network access. Its WASM bytes are in the script.
+    res.set("Content-Security-Policy", "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'none'; worker-src 'none'");
   }
   if (/^\/(?:formularer|f)(?:\/|$)/.test(req.path)) {
     res.set("Cache-Control", "private, no-store");
@@ -160,7 +166,7 @@ function safeLink(value) {
   return !url.username && !url.password;
 }
 const xml = (value) => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-app.get("/api/rss/:feed", (req, res) => {
+app.get("/api/rss/:feed", async (req, res) => {
   const { feed } = req.params;
   const t = (da, en) => req.query.lang === "en" ? en : da;
   const titles = {
@@ -169,11 +175,18 @@ app.get("/api/rss/:feed", (req, res) => {
     langsom: t("Svartid på mindst 3 sekunder", "Responses taking at least 3 seconds"),
     maalinger: t("Alle målinger", "All checks"),
     katalog: t("ThetaKatalog", "ThetaApps"),
+    nyheder: t("Nyheder fra Theta", "News from Theta"),
   };
   if (!Object.hasOwn(titles, feed)) return res.sendStatus(404);
-  const link = "https://thetanet.dk/" + (feed === "katalog" ? "katalog" : "status");
+  const link = feed === "nyheder"
+    ? "https://app.theta.dk/om/nyheder"
+    : "https://thetanet.dk/" + (feed === "katalog" ? "katalog" : "status");
   let items;
-  if (feed === "katalog") {
+  if (feed === "nyheder") {
+    items = (await newsFeed()).entries.map(e => ({
+      title: e.title, url: e.url, id: "news-" + e.id, time: e.time, description: e.summary,
+    }));
+  } else if (feed === "katalog") {
     items = read(file("apps")).filter(a => safeLink(a.url))
       .map(a => ({ title: a.title, url: a.url, id: a.url }));
   } else {
@@ -194,12 +207,22 @@ app.get("/api/rss/:feed", (req, res) => {
         }));
     }
   }
-  const entries = items.map(i => `<item><title>${xml(i.title)}</title><link>${xml(i.url || link)}</link><guid isPermaLink="false">${xml(i.id)}</guid>${i.time ? `<pubDate>${new Date(i.time).toUTCString()}</pubDate>` : ""}</item>`);
+  const entries = items.map(i => `<item><title>${xml(i.title)}</title><link>${xml(i.url || link)}</link><guid isPermaLink="false">${xml(i.id)}</guid>${i.time ? `<pubDate>${new Date(i.time).toUTCString()}</pubDate>` : ""}${i.description ? `<description>${xml(i.description)}</description>` : ""}</item>`);
   res.type(feedType(req)).send(`<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>ThetaRSS · ${titles[feed]}</title><link>${link}</link><description>${titles[feed]}</description>${entries.join("")}</channel></rss>`);
 });
 const mapFeed = createMapFeed();
 const logFeed = createLogFeed();
-app.get("/api/log", async (_, res) => res.json(await logFeed()));
+const newsFeed = createNewsFeed();
+const metaFeed = createMetaFeed({
+  store: {
+    read: () => (existsSync(file("theta-meta")) ? read(file("theta-meta")) : []),
+    write: (rows) => save(file("theta-meta"), rows),
+  },
+});
+app.get("/api/log", async (_, res) => {
+  const [log, production] = await Promise.all([logFeed(), metaFeed()]);
+  res.json({ ...log, production });
+});
 const liveFeed = createLiveFeed({
   store: {
     read: () => (existsSync(file("live")) ? read(file("live")) : []),
@@ -434,6 +457,16 @@ export function start() {
   const update = () => check().catch(() => console.warn("Status update failed"));
   update();
   setInterval(update, 60000);
+  const refreshTheta = () => {
+    liveFeed({ force: true }).catch(() => console.warn("ThetaLive refresh failed"));
+    if (process.env.MAP_SOURCE !== "local")
+      mapFeed({ force: true }).catch(() => console.warn("Theta map refresh failed"));
+    logFeed({ force: true }).catch(() => console.warn("ThetaLog refresh failed"));
+    newsFeed({ force: true }).catch(() => console.warn("ThetaRSS news refresh failed"));
+    metaFeed({ force: true }).catch(() => console.warn("Theta version refresh failed"));
+  };
+  refreshTheta();
+  setInterval(refreshTheta, 3600000);
   const port = Number(process.env.PORT || 3050);
   const server = app.listen(port, "127.0.0.1", () =>
     console.log("ThetaNet: http://127.0.0.1:" + port),

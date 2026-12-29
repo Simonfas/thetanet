@@ -21,6 +21,7 @@
     "@fontsource-variable/nunito": "^6.0.0",
     "@fontsource-variable/playfair-display": "^6.0.0",
     "@fontsource-variable/roboto-slab": "^6.0.0",
+    "@imagemagick/magick-wasm": "^0.0.47",
     "fflate": "^0.8.4",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.468.0",

@@ -8,8 +8,9 @@ De offentlige stinavne er danske på begge sprog. Dansk bruger den almindelige a
 
 - Forside: `/` og `/#vaerktoejer`
 - Værktøjer: `/kort`, `/status`, `/qr`, `/formularer`, `/regler`, `/design`, `/billede`, `/tema`, `/katalog`, `/rss`, `/log`
-- ThetaBillede: JPG, PNG og WebP behandles lokalt i Canvas. Vælg 2–12 billeder til en collage. Eksport genkoder pixels uden originale metadata. Ingen upload eller automatisk lagring. Bevar `connect-src 'none'` på `/billede` ved udgivelse.
-- ThetaRSS: `/api/status/rss` samt `/api/rss/{nedbrud,genoprettet,langsom,maalinger,katalog}`. Tilføj `?lang=en` for engelsk. Driftsfeeds viser op til 50 poster. Eksterne Atom-links åbnes direkte hos GitHub.
+- ThetaBillede og ThetaDesign: fælles lokal billedimport med Canvas og ImageMagick/LibRaw i WebAssembly. PNG er standardoutput. ThetaBillede kan samle 2–12 billeder til en collage. Eksport genkoder pixels uden originale metadata. Ingen upload eller automatisk lagring. Bevar `connect-src 'none'` på `/billede`, `/design` og billeddekoderens worker ved udgivelse.
+- ThetaRSS: `/api/status/rss` samt `/api/rss/{nedbrud,genoprettet,langsom,maalinger,katalog,nyheder}`. `nyheder` henter officielle Theta-nyheder fra `/api/v1/theta-news` højst én gang i timen og viser ikke forfatternavne.
+- ThetaLog: `/api/log` samler GitHub-commits og produktionsversioner fra `/api/v1/meta`. Alle kilder hentes automatisk ved opstart og derefter hver time, uanset besøg. Kun version, build, commit og byggedato gemmes i `data/theta-meta.json`. Datoen for en produktionsversion er tidspunktet, ThetaNet første gang så den. Tilføj `?lang=en` for engelsk. Driftsfeeds viser op til 50 poster. Eksterne Atom-links åbnes direkte hos GitHub.
 - Delte formularer: `/formularer/<id>`. Det private administrationslink har desuden en nøgle efter `#`.
 - Information: `/om`, `/vilkaar`, `/privatliv`
 
@@ -47,6 +48,14 @@ Canonical og sitemap bruger `https://thetanet.dk`, ikke den indgående Host-head
 4. Verificér strukturerede data og faktiske søgeresultater efter crawl. Indeksering, rangering og optagelse i AI-svar bestemmes af de enkelte tjenester, ikke af metadata alene.
 
 ## Lokalt
+
+### Lokal billedimport / Local image import
+
+- **Input:** 3FR, ARW, AVIF, BMP, CR2, CR3, CRW, DCR, DNG, ERF, GIF, HEIC, HEIF, ICNS, ICO, IIQ, J2K, JFIF, JP2, JPE, JPEG, JPF, JPG, JXL, KDC, MOS, MRW, NEF, ORF, PCD, PCX, PEF, PNG, PPM, PSB, PSD, RAF, RAW, RW2, TGA, TIF, TIFF, WEBP og XCF.
+- **Begrænsninger:** EPS, PS, ODG, PUB og XPS er endnu ikke implementeret; browserløsningen indeholder ikke Ghostscript, en XPS-renderer eller en kontorpakke. Disse formater vises ikke som understøttede i filvælgeren. RAW afhænger af LibRaws kameraunderstøttelse; `.raw` betyder kamera-RAW, ikke udokumenterede rå pixeldata. ICNS kræver et indlejret PNG/JP2-billede. Animationer/flersidede billeder bruger første billede/side. PSD/PSB bruger det gemte samlede billede; XCF-lag samles til ét billede. Import bevarer ikke redigerbare lag. Højst 32 MiB pr. fil; ThetaBillede bevarer grænsen på 24 MP/8192 px pr. side, ThetaDesign nedskalerer til 10 MP/4096 px.
+- **Limitations:** EPS, PS, ODG, PUB and XPS are not implemented yet. Camera support depends on LibRaw. `.raw` means camera RAW, not arbitrary pixel data. ICNS needs an embedded PNG/JP2 image. Animations/multipage files use the first frame/page. PSD/PSB use their saved composite; XCF layers are merged. Editable layers are not preserved. Files are limited to 32 MiB, with the size limits above.
+- **Dataflow / Data flow:** Filen læses i hukommelsen på enheden. Ved behov hentes en statisk worker fra eget domæne (ca. 21 MB før HTTP-komprimering); WASM ligger i JavaScript-filen og kræver ingen `fetch`. Workeren har `connect-src 'none'` og kun den nødvendige `wasm-unsafe-eval`-tilladelse. Der sendes ingen filnavne, metadata eller billeddata til serveren. Workeren afsluttes efter hver konvertering eller efter 90 sekunder. Ingen CDN, telemetri eller permanent lagring af importerede filer. / Files are decoded in device memory. The same-origin static worker contains its WASM bytes, cannot make network connections, and is terminated after conversion or a 90-second timeout. No file data is uploaded or persisted automatically.
+- **Licenser / Licenses:** `npm run build` medtager bibliotekets LICENSE og samlede NOTICE i `/licenses/image-decoder.txt`. Egen kode er fortsat MIT; bibliotekernes licenser og kildehenvisninger fremgår af denne fil. / The build includes the decoder's licenses and source references.
 
 Brug en understøttet Node.js LTS (anbefalet 24) med npm. Se [sikker drift og migrering](SECURITY.md) **før** opgradering. Serveren kræver en separat nøglefil. Ved ny lokal installation på Linux/macOS:
 
@@ -138,7 +147,7 @@ Nye designs starter som gruppebanner (1800 × 600). Gruppebanner (3:1), begivenh
 
 ## ThetaLive
 
-**ThetaLive** (`/live`) viser antallet af grupper på Theta, samme tal som Grupper-siden bruger: `https://app.theta.dk/api/v1/group-count`, og heraf offentlige via `?public=true`. Serveren henter tallene højst én gang i timen via `/api/live/groups`. Der gemmes kun de to samlede antal i `data/live.json`: én måling i timen de første 35 dage og derefter én pr. dag i op til to år. Ingen personer, grupper, IP-adresser eller browseroplysninger gemmes. Prognoser bygges på de seneste 14 dage og vises først efter mindst tre dages målinger. Kodestedet er `theta-live.js`, `src/live-model.js` og `src/ThetaLive.jsx`; tests ligger i `test/theta-live.test.js` og `test/live-model.test.js`.
+**ThetaLive** (`/live`) viser antallet af grupper på Theta, samme tal som Grupper-siden bruger: `https://app.theta.dk/api/v1/group-count`, og heraf offentlige via `?public=true`. Serveren henter tallene automatisk ved opstart og derefter hver time, uanset besøg; `/api/live/groups` svarer med de gemte tal. Ud over gruppetallene bruges `group-count`'s `withoutLocation` (synlige og offentlige grupper uden kortlokation). Begivenheder hentes fra `https://app.theta.dk/api/v1/events?from=…&to=…&limit=100` med cursor-sideinddeling, højst 10 sider, og tælles for de næste 7 og 30 dage. Er grænsen nået, vises tallet som minimum (`≥`). Kun begivenheder, Theta viser anonymt, tælles; private begivenheder og deltagerlister hentes ikke. En fejl i begivenhedsopslaget skjuler kun begivenhedstallene, ikke gruppetallene. Der gemmes kun samlede antal i `data/live.json`: gruppetal, uden-lokation-tal og begivenhedstal (næste 7/30 dage og om tallet er et minimum). Ingen personer, grupper, begivenhedsnavne, IP-adresser eller browseroplysninger gemmes. Prognoser bygges på de seneste 14 dage og vises først efter mindst tre dages målinger. Kodestedet er `theta-live.js`, `src/live-model.js` og `src/ThetaLive.jsx`; tests ligger i `test/theta-live.test.js`, `test/theta-live-events.test.js` og `test/live-model.test.js`.
 
 ## ThetaTema og ThetaNet Extension
 

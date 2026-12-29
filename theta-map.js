@@ -68,9 +68,9 @@ export async function combinedGroups(request) {
 
 export function createMapFeed(request = fetch, now = Date.now) {
   let cached, pending, expiry, retryAt = 0;
-  return async function load() {
+  return async function load({ force = false } = {}) {
     if (cached && now() - cached.updated >= 24 * hour) cached = undefined;
-    if (now() >= retryAt && !pending) {
+    if ((force || now() >= retryAt) && !pending) {
       pending = combinedGroups(request)
         .then((groups) => {
           cached = { groups, updated: now() };

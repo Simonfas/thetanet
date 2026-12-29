@@ -2,6 +2,9 @@ import React, { useLayoutEffect, useRef, useState } from "react";
 import { ShieldCheck, Download } from "lucide-react";
 import "./photo.css";
 import { stamp } from "./stamp.js";
+import { decodeImage } from "./image-decode.js";
+import { imageAccept, imageError } from "./image-formats.js";
+import ImageFormats from "./ImageFormats.jsx";
 
 function surface(width, height) {
   const c = document.createElement("canvas");
@@ -13,18 +16,17 @@ function surface(width, height) {
 // Decode one file at a time. Only pixels go into the working canvas.
 async function load(files, layout) {
   const count = files.length;
-  if (!count || count > 12 || files.some(f => f.size > 32 * 1024 * 1024)) throw Error();
+  if (!count || count > 12) throw new Error("image-count");
   const cols = Math.min(count, Number(layout) || Math.ceil(Math.sqrt(count)));
   const rows = Math.ceil(count / cols);
   const cell = Math.floor(3200 / Math.max(cols, rows));
   let base;
   for (const [i, file] of files.entries()) {
-    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw Error();
-    const img = await createImageBitmap(file);
+    const img = await decodeImage(file);
     try {
       const { width, height } = img;
       if (count === 1) {
-        if (width * height > 24000000 || Math.max(width, height) > 8192) throw Error();
+        if (width * height > 24000000 || Math.max(width, height) > 8192) throw new Error("image-dimensions");
         base = surface(width, height);
         base.getContext("2d").drawImage(img, 0, 0);
       } else {
@@ -89,7 +91,7 @@ export default function Photo({ t }) {
     setBusy(true);
     setError(false);
     try { setImage(await load(files, layout)); }
-    catch { setError(true); }
+    catch (error) { setError(imageError(error, t)); }
     finally { setBusy(false); }
   }
   return <section className="photo">
@@ -100,8 +102,9 @@ export default function Photo({ t }) {
     {image ? <Editor t={t} image={image} clear={() => setImage(null)} /> :
       <>
         <h2>{t("Vælg ét billede eller flere til en collage", "Choose one image or several for a collage")}</h2>
-        <p>{t("JPG, PNG eller WebP, højst 32 MiB pr. fil. Ét billede på op til 24 megapixel og 8192 px pr. side, eller 2–12 billeder til en collage.",
-          "JPG, PNG or WebP, up to 32 MiB each. One image up to 24 megapixels and 8192 px per side, or 2–12 images for a collage.")}</p>
+        <p>{t("Billeder og kamera-RAW, højst 32 MiB pr. fil. Ét billede på op til 24 megapixel og 8192 px pr. side, eller 2–12 billeder til en collage.",
+          "Images and camera RAW, up to 32 MiB each. One image up to 24 megapixels and 8192 px per side, or 2–12 images for a collage.")}</p>
+        <ImageFormats t={t} />
         <label>{t("Collagens layout", "Collage layout")}
           <select disabled={busy} value={layout} onChange={e => setLayout(e.target.value)}>
             <option value="">{t("Automatisk gitter", "Automatic grid")}</option>
@@ -109,10 +112,10 @@ export default function Photo({ t }) {
           </select>
         </label>
         <label>{t("Vælg billeder", "Choose images")}
-          <input disabled={busy} type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={open} />
+          <input disabled={busy} type="file" multiple accept={imageAccept} onChange={open} />
         </label>
         {busy && <p role="status">{t("Åbner lokalt …","Opening locally …")}</p>}
-        {error && <p role="alert">{t("Kunne ikke åbne billederne. Kontrollér format, antal og størrelse.", "Could not open images. Check format, count and size.")}</p>}
+        {error && <p role="alert">{error}</p>}
       </>}
     <p>{t("Den hentede kopi indeholder kun det færdige billede. GPS-position, kameradata og andre metadata fra originalen fjernes. I stedet lægges en kort tekst om redigeringen ind i metadata. Originalen ændres ikke.",
       "The downloaded copy contains only the finished image. Original GPS, camera and other metadata are removed and replaced with a short note about the edit. Your original stays unchanged.")}</p>

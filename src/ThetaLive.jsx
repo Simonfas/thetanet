@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, Flag, TrendingUp } from "lucide-react";
-import { changeSince, day, forecast, milestoneProgress, milestones, nextMilestone } from "./live-model.js";
+import { ArrowUpRight, CalendarDays, Flag, MapPin, TrendingUp } from "lucide-react";
+import { changeSince, coverage, day, forecast, milestoneProgress, milestones, nextMilestone } from "./live-model.js";
 import "./live.css";
 
 const ranges = [
@@ -35,9 +35,11 @@ function useCountUp(value) {
 export default function ThetaLive({ t, english }) {
   const [live, setLive] = useState();
   const [range, setRange] = useState(ranges[1][1]);
+  const [metric, setMetric] = useState("groups");
   const locale = english ? "en-GB" : "da-DK";
   const number = (value) => value.toLocaleString(locale);
   const signed = (value) => (value > 0 ? "+" : value < 0 ? "−" : "") + Math.abs(value).toLocaleString(locale);
+  const percent = (share) => (share * 100).toLocaleString(locale, { maximumFractionDigits: 1 }) + " %";
   const dateTime = (value) => new Date(value).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
   const dateOnly = (value) => new Date(value).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
 
@@ -66,11 +68,13 @@ export default function ThetaLive({ t, english }) {
   const series = useMemo(() => {
     const history = live?.history ?? [];
     if (groups == null || !live?.updated) return history;
-    return live.updated > (history.at(-1)?.time ?? 0) ? [...history, { time: live.updated, groups }] : history;
+    const current = { time: live.updated, groups, events: live.events ?? null };
+    return live.updated > (history.at(-1)?.time ?? 0) ? [...history, current] : history;
   }, [live, groups]);
 
+  const valueOf = (row) => (metric === "events" ? row.events?.next30 ?? null : row.groups);
   const now = live?.updated ?? Date.now();
-  const points = series.filter((row) => row.time >= now - range * day);
+  const points = series.filter((row) => row.time >= now - range * day && valueOf(row) != null);
   const changes = ranges.map(([key, days, da, en]) => ({
     key, label: t(da, en), change: changeSince(series, now - days * day, groups),
   }));
@@ -78,20 +82,27 @@ export default function ThetaLive({ t, english }) {
   const progress = groups == null ? 0 : milestoneProgress(groups);
   const estimate = forecast(series, groups, now);
   const first = series[0]?.time;
+  const places = {
+    all: coverage(groups, live?.withoutLocation ?? null),
+    public: coverage(live?.publicGroups ?? null, live?.publicWithoutLocation ?? null),
+  };
 
   const chart = (() => {
     if (points.length < 2) return null;
     const width = 640, height = 240, pad = 44;
     const [t0, t1] = [points[0].time, points.at(-1).time];
-    const values = points.map((row) => row.groups);
+    const values = points.map(valueOf);
     let [low, high] = [Math.min(...values), Math.max(...values)];
     if (low === high) { low -= 1; high += 1; }
     const x = (time) => pad + ((time - t0) / (t1 - t0 || 1)) * (width - pad * 2);
     const y = (value) => height - pad - ((value - low) / (high - low)) * (height - pad * 2);
-    const line = points.map((row, i) => `${i ? "L" : "M"}${x(row.time).toFixed(1)} ${y(row.groups).toFixed(1)}`).join(" ");
+    const line = points.map((row, i) => `${i ? "L" : "M"}${x(row.time).toFixed(1)} ${y(valueOf(row)).toFixed(1)}`).join(" ");
     const area = `${line} L${x(t1).toFixed(1)} ${height - pad} L${x(t0).toFixed(1)} ${height - pad} Z`;
     return { width, height, pad, line, area, low, high, t0, t1, x, y };
   })();
+  const chartName = metric === "events"
+    ? t("kommende begivenheder de næste 30 dage", "upcoming events in the next 30 days")
+    : t("synlige grupper", "visible groups");
 
   return (
     <div className="live">
@@ -142,6 +153,37 @@ export default function ThetaLive({ t, english }) {
           {first && <p className="live-note">{t("Målinger siden", "Measured since")} {dateOnly(first)}.</p>}
         </section>
 
+        <section className="live-card" aria-labelledby="live-places">
+          <h2 id="live-places"><MapPin size={18} aria-hidden="true" /> {t("Geografisk dækning", "Map coverage")}</h2>
+          {places.all ? (
+            <ul className="live-changes">
+              <li>
+                <span>{t("Synlige med lokation", "Visible with location")}</span>
+                <strong>{number(places.all.withLocation)} <small>({percent(places.all.share)})</small></strong>
+              </li>
+              <li>
+                <span>{t("Synlige uden lokation", "Visible without location")}</span>
+                <strong>{number(places.all.withoutLocation)}</strong>
+              </li>
+              {places.public && (
+                <>
+                  <li>
+                    <span>{t("Offentlige med lokation", "Public with location")}</span>
+                    <strong>{number(places.public.withLocation)} <small>({percent(places.public.share)})</small></strong>
+                  </li>
+                  <li>
+                    <span>{t("Offentlige uden lokation", "Public without location")}</span>
+                    <strong>{number(places.public.withoutLocation)}</strong>
+                  </li>
+                </>
+              )}
+            </ul>
+          ) : (
+            <p className="live-note">{t("Dækningen er ikke tilgængelig lige nu.", "Coverage is not available right now.")}</p>
+          )}
+          <p className="live-note">{t("Grupper med lokation kan vises på ThetaKort.", "Groups with a location can be shown on ThetaKort.")}</p>
+        </section>
+
         <section className="live-card" aria-labelledby="live-milestone">
           <h2 id="live-milestone"><Flag size={18} aria-hidden="true" /> {t("Milepæle", "Milestones")}</h2>
           {groups != null && next !== null ? (
@@ -173,6 +215,36 @@ export default function ThetaLive({ t, english }) {
           </ul>
         </section>
 
+        <section className="live-card" aria-labelledby="live-events">
+          <h2 id="live-events"><CalendarDays size={18} aria-hidden="true" /> {t("Begivenheder", "Events")}</h2>
+          {live?.events ? (
+            <>
+              <ul className="live-changes">
+                <li>
+                  <span>{t("Næste 7 dage", "Next 7 days")}</span>
+                  <strong>{live.events.capped ? "≥ " : ""}{number(live.events.next7)}</strong>
+                </li>
+                <li>
+                  <span>{t("Næste 30 dage", "Next 30 days")}</span>
+                  <strong>{live.events.capped ? "≥ " : ""}{number(live.events.next30)}</strong>
+                </li>
+              </ul>
+              {live.events.capped && (
+                <p className="live-note">
+                  {t("Tallet er et minimum, fordi der er flere begivenheder, end ThetaNet tæller pr. måling.", "The number is a minimum, because there are more events than ThetaNet counts per measurement.")}
+                </p>
+              )}
+              <p className="live-note">{t("Kun begivenheder, som alle kan se på Theta. Målt én gang i timen.", "Only events everyone can see on Theta. Measured once an hour.")}</p>
+            </>
+          ) : (
+            <p className="live-note">
+              {live === undefined
+                ? t("Henter begivenheder …", "Loading events …")
+                : t("Begivenhedstallet er ikke tilgængeligt lige nu.", "The events count is not available right now.")}
+            </p>
+          )}
+        </section>
+
         <section className="live-card live-wide" aria-labelledby="live-forecast">
           <h2 id="live-forecast"><TrendingUp size={18} aria-hidden="true" /> {t("Prognose", "Forecast")}</h2>
           {!estimate.ready ? (
@@ -200,6 +272,14 @@ export default function ThetaLive({ t, english }) {
 
       <section className="live-card" aria-labelledby="live-graph">
         <h2 id="live-graph">{t("Udvikling", "Development")}</h2>
+        <div className="live-range" role="group" aria-label={t("Vis måling", "Show measurement")}>
+          <button className="secondary" aria-pressed={metric === "groups"} onClick={() => setMetric("groups")}>
+            {t("Grupper", "Groups")}
+          </button>
+          <button className="secondary" aria-pressed={metric === "events"} onClick={() => setMetric("events")}>
+            {t("Begivenheder", "Events")}
+          </button>
+        </div>
         <div className="live-range" role="group" aria-label={t("Vis periode", "Show period")}>
           {ranges.map(([key, days, da, en]) => (
             <button key={key} className="secondary" aria-pressed={range === days} onClick={() => setRange(days)}>
@@ -211,8 +291,8 @@ export default function ThetaLive({ t, english }) {
           <figure className="live-chart">
             <svg viewBox={`0 0 ${chart.width} ${chart.height}`} role="img"
               aria-label={t(
-                `Antal offentlige grupper fra ${dateOnly(chart.t0)} til ${dateOnly(chart.t1)}: fra ${number(points[0].groups)} til ${number(points.at(-1).groups)}.`,
-                `Public groups from ${dateOnly(chart.t0)} to ${dateOnly(chart.t1)}: from ${number(points[0].groups)} to ${number(points.at(-1).groups)}.`,
+                `Antal ${chartName} fra ${dateOnly(chart.t0)} til ${dateOnly(chart.t1)}: fra ${number(valueOf(points[0]))} til ${number(valueOf(points.at(-1)))}.`,
+                `${chartName[0].toUpperCase()}${chartName.slice(1)} from ${dateOnly(chart.t0)} to ${dateOnly(chart.t1)}: from ${number(valueOf(points[0]))} to ${number(valueOf(points.at(-1)))}.`,
               )}>
               <path className="area" d={chart.area} />
               <path className="line" d={chart.line} />
@@ -235,8 +315,8 @@ export default function ThetaLive({ t, english }) {
 
       <section className="box live-notes">
         <p>{t(
-          "Tallet er det samme, som Thetas Grupper-side viser uden filter. Heraf offentlige svarer til filteret Kun offentlige grupper. Skjulte grupper er ikke med. ThetaNets server henter tallene højst én gang i timen. Din browser kontakter ikke Theta for at vise dem.",
-          "The number matches Theta's Groups page without a filter. Of which public matches the Only public groups filter. Hidden groups are not included. ThetaNet's server fetches the counts at most once an hour. Your browser does not contact Theta to show them.",
+          "Tallet er det samme, som Thetas Grupper-side viser uden filter. Heraf offentlige svarer til filteret Kun offentlige grupper. Skjulte grupper er ikke med. Begivenheder er dem, som alle kan se på Theta de næste 30 dage. ThetaNets server henter tallene højst én gang i timen. Din browser kontakter ikke Theta for at vise dem.",
+          "The number matches Theta's Groups page without a filter. Of which public matches the Only public groups filter. Hidden groups are not included. Events are those everyone can see on Theta for the next 30 days. ThetaNet's server fetches the counts at most once an hour. Your browser does not contact Theta to show them.",
         )}</p>
         <a href="https://app.theta.dk/grupper" target="_blank" rel="noreferrer">
           {t("Se grupperne på Theta", "See the groups on Theta")} <ArrowUpRight size={16} aria-hidden="true" />

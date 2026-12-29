@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync, readdirSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -23,6 +23,15 @@ test("Private filer, offentlige opslag og adgang til svar", async (t) => {
         sha: "a".repeat(40),
         commit: { message: "Example update", committer: { date: "2026-12-28T10:00:00Z" } },
       }])));
+    }
+    if (String(url).startsWith("https://app.theta.dk/api/v1/meta")) {
+      return Promise.resolve(Response.json({ data: { version: "v1", build: "main-test", release: { version: "0.8.0", commit: "6f653f0f4", builtAt: "2026-12-27T19:43:38.000Z" }, pushPublicKey: "private" } }));
+    }
+    if (String(url).startsWith("https://app.theta.dk/api/v1/theta-news")) {
+      return Promise.resolve(Response.json({ data: [
+        { id: 521205455565864, permalink: "/om/nyheder/521205455565864", excerpt: "Kort uddrag", thetaNews: { headline: "Testnyhed", publishAt: "2026-12-22T14:32:25.764Z", published: true }, isHidden: false, author: { name: "Forfatter Navn" } },
+        { id: 1, permalink: "/om/nyheder/1", excerpt: "Skjult", thetaNews: { headline: "Ikke publiceret", publishAt: "2026-12-22T14:32:25.764Z", published: false }, isHidden: false },
+      ], page: { hasMore: false } }));
     }
     return realFetch(url, options);
   });
@@ -75,24 +84,39 @@ test("Private filer, offentlige opslag og adgang til svar", async (t) => {
   assert.deepEqual(await apps.json(), [
     { title: "Test", url: "https://example.org" },
   ]);
-  await t.test("ThetaBillede blokerer netværkskald og formularer", async () => {
-    const response = await call("/billede");
-    const policy = response.headers.get("content-security-policy");
+  await t.test("Billedværktøjer og WASM-worker blokerer netværkskald", async () => {
+    for (const path of ["/billede", "/design"]) {
+      const response = await call(path);
+      const policy = response.headers.get("content-security-policy");
+      assert.match(policy, /connect-src 'none'/);
+      assert.match(policy, /form-action 'none'/);
+    }
+    const workerName = readdirSync(new URL("../dist/assets/", import.meta.url)).find(name => /^image-worker-[\w-]+\.js$/.test(name));
+    assert.ok(workerName, "Build must contain the local image decoder worker");
+    const worker = await call("/assets/" + workerName, "HEAD");
+    assert.equal(worker.status, 200);
+    const policy = worker.headers.get("content-security-policy");
     assert.match(policy, /connect-src 'none'/);
-    assert.match(policy, /form-action 'none'/);
+    assert.match(policy, /script-src 'self' 'wasm-unsafe-eval'/);
+    assert.doesNotMatch(policy, /'unsafe-eval'/);
   });
   await t.test("ThetaRSS", async () => {
     const now = Date.now();
     writeFileSync(join(dir, "status.json"), JSON.stringify(
       [503, 0, 200].map((code, i) => ({ code, time: now - (2-i)*60000, ms: i === 2 ? 3000 : 100 }))
     ));
-    for (const [feed, count] of Object.entries({ nedbrud: 1, genoprettet: 1, langsom: 1, maalinger: 3, katalog: 1 })) {
+    for (const [feed, count] of Object.entries({ nedbrud: 1, genoprettet: 1, langsom: 1, maalinger: 3, katalog: 1, nyheder: 1 })) {
       for (const lang of ["da", "en"]) {
         const response = await call(`/api/rss/${feed}?lang=${lang}`);
         assert.match(response.headers.get("content-type"), /application\/rss\+xml/);
         const body = await response.text();
         assert.equal(body.split("<item>").length - 1, count);
         assert.doesNotMatch(body, /private/);
+        if (feed === "nyheder") {
+          assert.match(body, /Testnyhed/);
+          assert.match(body, /https:\/\/app\.theta\.dk\/om\/nyheder\/521205455565864/);
+          assert.doesNotMatch(body, /Forfatter Navn|Ikke publiceret/);
+        }
         if (feed === "genoprettet") assert.match(body, lang === "en" ? /Recovered/ : /Genoprettet/);
       }
     }
@@ -111,6 +135,10 @@ test("Private filer, offentlige opslag og adgang til svar", async (t) => {
     const data = await result.json();
     assert.equal(data.entries[0].title, "Example update");
     assert.equal(data.unavailable, false);
+    assert.equal(data.production.current.build, "main-test");
+    assert.equal(data.production.changes[0].first, true);
+    assert.equal(data.production.current.version, "v1");
+    assert.equal(Object.hasOwn(data.production.current, "pushPublicKey"), false);
   });
   await t.test("SEO HTML, source language, crawler parity and private-page boundaries", async () => {
     for (const path of Object.keys(sitePages)) {

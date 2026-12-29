@@ -662,6 +662,10 @@ export function ThetaRSS({ t, english }) {
       {feed("/api/rss/genoprettet", t("Kun genoprettet drift", "Recoveries only"))}
       {feed("/api/rss/langsom", t("Svartider på mindst 3 sekunder", "Responses taking at least 3 seconds"))}
       {feed("/api/rss/maalinger", t("Alle målinger med svartid", "All checks with response times"))}
+      <h2>{t("Theta-nyheder", "Theta news")} · RSS</h2>
+      <p>{t("Officielle nyheder fra Theta. Feedet viser titel, dato, et kort uddrag og link til nyheden hos Theta. Forfatternavne tages ikke med.",
+        "Official news from Theta. The feed shows the title, date, a short excerpt and a link to the item on Theta. Author names are not included.")}</p>
+      {feed("/api/rss/nyheder", t("Nyheder fra Theta", "News from Theta"))}
       <h2>{t("ThetaKatalog", "ThetaApps")} · RSS</h2>
       {feed("/api/rss/katalog", t("Værktøjer og integrationer til Theta", "Tools and integrations for Theta"))}
       <h2>GitHub · Atom</h2>

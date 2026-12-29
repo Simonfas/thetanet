@@ -52,8 +52,9 @@ import { ask, notify } from "../site-dialog.js";
 import { stamp } from "../stamp.js";
 import Stage from "./Stage";
 import "./studio.css";
+import { imageAccept, imageError } from "../image-formats.js";
+import ImageFormats from "../ImageFormats.jsx";
 
-const accept = "image/png,image/jpeg,image/webp";
 function IconButton({ icon: I, label, ...props }) {
   return (
     <button aria-label={label} title={label} {...props}>
@@ -72,7 +73,7 @@ function Picker({ onFile, children, project = false }) {
         hidden
         ref={input}
         type="file"
-        accept={project ? ".thetadesign" : accept}
+        accept={project ? ".thetadesign" : imageAccept}
         onChange={(e) => {
           const f = e.target.files[0];
           e.target.value = "";
@@ -463,9 +464,9 @@ export default function Editor({ t, english }) {
     wait(true);
     try {
       await fn();
-    } catch {
+    } catch (error) {
       await notify(
-        t(
+        error?.message?.startsWith("image-") ? imageError(error, t) : t(
           "Filen kunne ikke behandles. Kontrollér format og størrelse.",
           "Could not process file. Check its type and size.",
         ),
@@ -1393,6 +1394,7 @@ export default function Editor({ t, english }) {
           "Images are processed in your browser and never sent to our server. Drop an image here or paste with Ctrl+V.",
         )}
       </p>
+      <ImageFormats t={t} />
       {busy && (
         <div className="working">
           {t("Behandler lokalt …", "Processing locally …")}

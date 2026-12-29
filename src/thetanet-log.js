@@ -2,6 +2,17 @@
 // Titles and each change contain Danish followed by English.
 export const thetanetLog = [
   {
+    id: "2026-12-29-thetalog-produktion",
+    date: "2026-12-29",
+    title: ["ThetaLog viser produktionsversioner, og ThetaRSS får Theta-nyheder", "ThetaLog shows production versions, and ThetaRSS gets Theta news"],
+    changes: [
+      ["ThetaLog registrerer nye Theta-builds fra app.theta.dk/api/v1/meta. Datoen er, hvornår ThetaNet så dem, ikke Thetas udgivelsesdato.",
+        "ThetaLog records new Theta builds from app.theta.dk/api/v1/meta. The date is when ThetaNet saw them, not Theta’s release date."],
+      ["Ny ThetaRSS-feed med officielle Theta-nyheder. Feedet viser titel, dato, uddrag og link, men ikke forfatternavne.",
+        "New ThetaRSS feed with official Theta news. It shows title, date, excerpt and link, but not author names."],
+    ],
+  },
+  {
     id: "2026-12-28-thetatema",
     date: "2026-12-28",
     title: ["ThetaTema laver temaer til Theta", "ThetaTheme makes themes for Theta"],
