@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { Download, Send } from "lucide-react";
-import { checks, colourKeys, details, palette, presets, readTheme, themeFile } from "./tema-model.js";
+import { CircleCheck, Download, Send, TriangleAlert } from "lucide-react";
+import { checks, colourKeys, contrast, details, palette, presets, readTheme, themeFile } from "./tema-model.js";
 import "./tema.css";
 
 const colourLabels = {
@@ -33,6 +33,21 @@ const modeLabels = {
 };
 const defaultName = ["Min Theta-tema", "My Theta theme"];
 
+function contrastAdvice(row, t) {
+  const field = {
+    text: "foreground", cardText: "foreground", highlight: "highlight-muted",
+    link: "primary", button: "primary",
+  }[row.id] ?? row.id;
+  const against = ["highlight", "button"].includes(row.id) ? row.a : row.b;
+  const darker = contrast("#000000", against) > contrast("#ffffff", against);
+  const label = t(...colourLabels[field]);
+  const subject = t(...checkLabels[row.id]);
+  return t(
+    `Lav kontrast: ${subject}. Prøv en ${darker ? "mørkere" : "lysere"} farve under »${label}«.`,
+    `Low contrast: ${subject}. Try a ${darker ? "darker" : "lighter"} colour for “${label}”.`,
+  );
+}
+
 function fileName(title) {
   const slug = title.toLowerCase().replace(/[^a-z0-9æøå]+/g, "-").replace(/^-|-$/g, "");
   return (slug || "tema") + ".thetatema.json";
@@ -47,6 +62,10 @@ export default function ThetaTema({ t, english }) {
   const title = name.trim() || t(...defaultName);
   const file = themeFile({ name: title, light: colours.light, dark: colours.dark });
   const decimal = (value) => value.toFixed(1).replace(".", english ? "." : ",");
+  const reports = Object.keys(modeLabels).map(key => {
+    const rows = checks(colours[key]);
+    return { key, rows, issue: rows.find(row => !row.ok) };
+  });
   const vars = Object.fromEntries(
     Object.entries(palette(colours[mode])).map(([key, value]) => ["--tt-" + key, value]),
   );
@@ -206,26 +225,37 @@ export default function ThetaTema({ t, english }) {
       </div>
 
       <h2>{t("Læsbarhed", "Readability")}</h2>
-      <p>
-        {t(
-          "Grænserne følger WCAG AA: 4,5:1 for tekst og 3:1 for kanter. Et tema kan gemmes, selv når en kontrol fejler, men det bør rettes.",
-          "The limits follow WCAG AA: 4.5:1 for text and 3:1 for borders. A theme can be saved even when a check fails, but it should be fixed.",
-        )}
-      </p>
-      {["light", "dark"].map(modeKey => (
-        <div key={modeKey}>
-          <h3>{t(...modeLabels[modeKey])}</h3>
-          <ul className="tema-checks">
-            {checks(colours[modeKey]).map(row => (
-              <li key={row.id}>
-                <span>{t(...checkLabels[row.id])}</span>
-                <strong>{decimal(row.ratio)}:1</strong>
-                <span>{row.ok ? t("Godkendt", "Passes") : t(`Under ${decimal(row.min)}:1`, `Below ${decimal(row.min)}:1`)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      <div aria-live="polite">
+        {reports.map(({ key, issue }) => (
+          <p className="tema-result" key={key}>
+            {issue ? <TriangleAlert aria-hidden="true" /> : <CircleCheck aria-hidden="true" />}
+            <span><b>{t(...modeLabels[key])}:</b>{" "}
+              {issue ? contrastAdvice(issue, t) : t("Tekst og detaljer har god kontrast.", "Text and details have good contrast.")}
+            </span>
+          </p>
+        ))}
+      </div>
+      <details className="tema-details">
+        <summary>{t("Vis tekniske detaljer", "Show technical details")}</summary>
+        <p>{t(
+          "Vi kontrollerer kontrasten efter WCAG AA: 4,5:1 for tekst og 3:1 for logo og kanter. Du kan altid gemme temaet.",
+          "We check contrast against WCAG AA: 4.5:1 for text and 3:1 for the logo and borders. You can always save your theme.",
+        )}</p>
+        {reports.map(({ key, rows }) => (
+          <div key={key}>
+            <h3>{t(...modeLabels[key])}</h3>
+            <ul className="tema-checks">
+              {rows.map(row => (
+                <li key={row.id}>
+                  <span>{t(...checkLabels[row.id])}</span>
+                  <strong>{decimal(row.ratio)}:1</strong>
+                  <span>{row.ok ? t("Godkendt", "Passes") : t(`Under ${decimal(row.min)}:1`, `Below ${decimal(row.min)}:1`)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </details>
 
       <h2>{t("Hent eller send", "Download or send")}</h2>
       <p>
