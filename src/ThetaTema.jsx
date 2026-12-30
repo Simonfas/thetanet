@@ -112,13 +112,22 @@ export default function ThetaTema({ t, english }) {
     waiting: t("Sender temaet til udvidelsen …", "Sending the theme to the extension …"),
     saved: t("Temaet er gemt i udvidelsen. Åbn Theta for at se det.", "The theme is saved in the extension. Open Theta to see it."),
     missing: t(
-      "Udvidelsen svarede ikke. Installér den lokalt, eller hent tema-filen og åbn den i udvidelsen.",
-      "The extension did not respond. Install it locally, or download the theme file and open it in the extension.",
+      "Udvidelsen svarede ikke. Tjek, at ThetaNet Extension er installeret og aktiveret. Genindlæs siden efter installation.",
+      "The extension did not respond. Check that ThetaNet Extension is installed and enabled. Reload this page after installation.",
     ),
   }[sending] ?? "";
 
+  const storeLink = (
+    <a href="https://chromewebstore.google.com/detail/thetanet-extension/lfmnmjbdkcndidadlkekafglkpjbpldm" target="_blank" rel="noopener noreferrer">
+      {t("Hent ThetaNet Extension i Chrome Web Store", "Get ThetaNet Extension from the Chrome Web Store")}
+    </a>
+  );
   return (
     <>
+      <p className="box">
+        <strong>{t("Du skal have ThetaNet Extension for at bruge dit tema på app.theta.dk.", "You need ThetaNet Extension to use your theme on app.theta.dk.")}</strong>{" "}
+        {storeLink}
+      </p>
       <p>
         {t(
           "Vælg farver til lys og mørk tilstand. ThetaTema foreslår farver til @navne, bekræftelsessymboler og nye kommentarer, som du selv kan justere.",
@@ -239,12 +248,7 @@ export default function ThetaTema({ t, english }) {
 
       <div className="box">
         <h3>{t("Send til Theta", "Send to Theta")}</h3>
-        <p>
-          {t(
-            "Med ThetaNet Extension kan temaet overføres til app.theta.dk. Udvidelsen er ikke i Chrome Web Store endnu, og installeres lokalt under chrome://extensions med udviklertilstand.",
-            "With the ThetaNet Extension the theme can be transferred to app.theta.dk. The extension is not in the Chrome Web Store yet and is installed locally from chrome://extensions in developer mode.",
-          )}
-        </p>
+        <p>{storeLink}</p>
         <button className="primary" onClick={send} disabled={sending === "waiting"}>
           <Send size={18} />
           {t("Send til udvidelsen", "Send to the extension")}

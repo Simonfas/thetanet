@@ -157,8 +157,8 @@ function App() {
       t("Beskær, slør og komprimér billeder, eller lav en collage.",
         "Crop, blur and compress images or make a collage."), Photo],
     ["tema", "ThetaTema", Paintbrush, "pink",
-      t("Lav et sjovt tema til Theta med farver til lys og mørk tilstand.",
-        "Make a fun Theta theme with colours for light and dark mode."), ThetaTema],
+      t("Lav et tema til Theta i lys og mørk tilstand. Kræver ThetaNet Extension.",
+        "Create a light and dark theme for Theta. Requires ThetaNet Extension."), ThetaTema],
     ["live", "ThetaLive", TrendingUp, "teal",
       t("Se hvor mange grupper der er på Theta, med vækst og milepæle.",
         "See how many groups Theta has, with growth and milestones."), ThetaLive],
@@ -185,7 +185,6 @@ function App() {
     ["privatliv", privacy, null, null, "", Legal],
   ];
   const toolPages = pages.slice(0, pages.findIndex(([slug]) => slug === "om"));
-  const soon = ["tema"];
   const [id, title, Icon, color, desc, Page] =
     pages.find(([slug]) => slug === path.split("/")[0]) ||
     [];
@@ -264,7 +263,7 @@ function App() {
               </button>
               {menu === "tools" && (
                 <div className="popup">
-                  {toolPages.filter(([k]) => !soon.includes(k)).map(([k, name, I]) => (
+                  {toolPages.map(([k, name, I]) => (
                     <a href={href("/" + k)} key={k}>
                       <I size={18} />
                       {name}
@@ -356,14 +355,7 @@ function App() {
             <section id="vaerktoejer">
               <h2>{tools}</h2>
               <div className="grid">
-                {toolPages.map(([slug, name, I, c, d]) => soon.includes(slug) ? (
-                  <div className={"card pending " + slug} key={slug} aria-disabled="true">
-                    <span className="soon-overlay"><strong>{t("Kommer snart", "Coming soon")}</strong></span>
-                    {icon(I, c)}
-                    <h3>{name}</h3>
-                    <p>{d}</p>
-                  </div>
-                ) : (
+                {toolPages.map(([slug, name, I, c, d]) => (
                   <a className={"card " + slug} href={href("/" + slug)} key={slug}>
                     <ArrowUpRight className="arrow" size={21} />
                     {icon(I, c)}
@@ -385,17 +377,10 @@ function App() {
               {Icon && icon(Icon, color)}
               <h1>{title}</h1>
             </div>
-            {desc && !["om", "formularer", "design"].includes(id) && <p>{desc}</p>}
-            {soon.includes(id) ? (
-              <p><strong>{t("Kommer snart", "Coming soon")}</strong>. {t(
-                "ThetaTema er under udvikling. Kom tilbage senere.",
-                "ThetaTheme is under development. Please check back later.",
-              )}</p>
-            ) : (
-              <React.Suspense fallback={<p>{t("Indlæser …", "Loading …")}</p>}>
-                <Page {...{ t, id, english, info }} />
-              </React.Suspense>
-            )}
+            {desc && !["om", "formularer", "design", "tema"].includes(id) && <p>{desc}</p>}
+            <React.Suspense fallback={<p>{t("Indlæser …", "Loading …")}</p>}>
+              <Page {...{ t, id, english, info }} />
+            </React.Suspense>
             {!["om", "vilkaar", "privatliv"].includes(id) && <SeoGuide path={location.pathname} english={english} />}
           </article>
         )}
