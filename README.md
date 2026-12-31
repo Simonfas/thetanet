@@ -153,7 +153,7 @@ Nye designs starter som gruppebanner (1800 × 600). Gruppebanner (3:1), begivenh
 
 **ThetaTema** (`/tema`) laver et tema til Theta med seks farver for lys og mørk tilstand. Siden udleder Thetas temavariabler (`--background`, `--surface`, `--primary`, `--accent`, `--border` m.fl.) og kontrollerer tekst (4,5:1) og kanter (3:1). Temaet laves, vises og gemmes kun i browseren. Det hentes som `.thetatema.json`, kan åbnes igen, eller sendes med `window.postMessage` til udvidelsen. Kodestedet er `src/tema-model.js` og `src/ThetaTema.jsx`; tests ligger i `test/tema-model.test.js`.
 
-**ThetaNet Extension** ligger i `ThetaNet-Chrome-Extension/` (den indlæsbare udvidelse) med kildekoden i `ThetaNet-Chrome-Extension-Kildekode/`. Udvidelsen bygges med `npm run build` i kildekodemappen. Den har kun tilladelsen `storage`, sender ingen data og viser kun temaet på app.theta.dk. Installér [ThetaNet Extension fra Chrome Web Store](https://chromewebstore.google.com/detail/thetanet-extension/lfmnmjbdkcndidadlkekafglkpjbpldm) for at bruge temaet på app.theta.dk. Serverruten for `/tema` ligger i `app.js`, og siden er beskrevet i `seo-content.js`.
+**[ThetaNet Extension](https://github.com/Simonfas/thetanet-extension)** bygges med `npm run build` i udvidelsens eget projekt. Tema og indstillinger gemmes lokalt i browseren. I versioner med ThetaAssistent sendes hvert indsendt spørgsmål og sprogvalget til `https://assistant.thetanet.dk` uden cookies. Installér [ThetaNet Extension fra Chrome Web Store](https://chromewebstore.google.com/detail/thetanet-extension/lfmnmjbdkcndidadlkekafglkpjbpldm) for at bruge temaet på app.theta.dk. Serverruten for `/tema` ligger i `app.js`, og siden er beskrevet i `seo-content.js`.
 
 ## Manuel redigering
 
