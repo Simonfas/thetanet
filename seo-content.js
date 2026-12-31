@@ -3,6 +3,38 @@
 export const siteOrigin = "https://thetanet.dk";
 export const socialVersion = "v2";
 const section = (heading, text) => ({ heading, text });
+export const extensionTerms = [
+  section(["ThetaNet Extension og ThetaAssistent", "ThetaNet Extension and ThetaAssistent"], [
+    "Udvidelsen er et uofficielt supplement til Theta. Den ændrer visningen i din browser. Thetas egne vilkår gælder fortsat på Theta. Ændringer på platformen kan påvirke udvidelsens funktioner.",
+    "The extension is an unofficial add-on for Theta. It changes how Theta appears in your browser. Theta’s own terms still apply on its platform. Changes to Theta may affect extension features.",
+  ]),
+  section(["Brug af AI-chatten", "Using the AI chat"], [
+    "Du kan bruge udvidelsen uden chatten. ThetaAssistent viser uddrag eller genererer svar ud fra offentlige Theta-kilder. Svar kan være forkerte eller forældede. Tjek kilderne, især før du ændrer din konto eller dine privatlivsindstillinger. Assistenten kan ikke tilgå din konto eller handle på dine vegne.",
+    "You can use the extension without the chat. ThetaAssistent shows excerpts or generates answers from public Theta sources. Answers may be inaccurate or outdated. Check the sources, especially before changing your account or privacy settings. The assistant cannot access your account or act on your behalf.",
+  ]),
+  section(["Hvad må du sende?", "What can you send?"], [
+    "Stil generelle spørgsmål. Send aldrig adgangskoder, MitID-oplysninger, personoplysninger eller private beskeder. Respektér grænserne for antal spørgsmål. Ved høj belastning kan du blive bedt om at prøve igen senere.",
+    "Ask general questions. Never send passwords, MitID details, personal information or private messages. Respect request limits. When the service is busy, you may be asked to try again later.",
+  ]),
+];
+export const extensionPrivacy = [
+  section(["ThetaNet Extension i browseren", "ThetaNet Extension in your browser"], [
+    "Udvidelsen gemmer tema, sprog og indstillinger lokalt i Chrome, indtil du ændrer dem, fjerner temaet eller afinstallerer udvidelsen. På thetanet.dk kan du selv overføre et tema til udvidelsen. Hjemmesidens dataeksport omfatter ikke udvidelsens lager.",
+    "The extension stores your theme, language and settings locally in Chrome until you change them, remove the theme or uninstall the extension. You can transfer a theme from thetanet.dk to the extension. The website’s data export excludes extension storage.",
+  ]),
+  section(["Klik og indhold på Theta", "Clicks and content on Theta"], [
+    "På app.theta.dk behandler udvidelsen sideelementer, tekst, links og klik lokalt for at tilpasse udseendet, skjule elementer, åbne samtaler i fuld visning og vise domænet ved eksterne links. Den gemmer ingen klik- eller linkhistorik. Den sender ikke automatisk sideindhold, profiler eller beskeder fra Theta til assistenten.",
+    "On app.theta.dk, the extension processes page elements, text, links and clicks locally to apply themes, hide elements, open conversations in full view and display external link domains. It keeps no click or link history. It does not automatically send page content, profiles or Theta messages to the assistant.",
+  ]),
+  section(["Når du sender et spørgsmål til ThetaAssistent", "When you send a question to ThetaAssistent"], [
+    "Når du trykker på Send eller Enter, sender udvidelsen dit aktuelle spørgsmål og sprogvalg via HTTPS til assistant.thetanet.dk uden cookies eller tidligere beskeder. ThetaNets server søger i offentlige Theta-vejledninger og bruger selvhostede modeller til at besvare spørgsmålet. Vi sender ikke spørgsmål til eksterne AI-udbydere og bruger dem ikke til modeltræning.",
+    "When you press Send or Enter, the extension sends your current question and language choice over HTTPS to assistant.thetanet.dk without cookies or earlier messages. ThetaNet’s server searches public Theta guides and uses self-hosted models to answer. We do not send questions to external AI providers or use them for model training.",
+  ]),
+  section(["Opbevaring og sikkerhed i chatten", "Chat retention and security"], [
+    "Spørgsmål og svar behandles i hukommelsen. Vi gemmer ingen permanent chathistorik. Vælg Ryd eller luk chatten for at fjerne samtalen fra browserens chatvindue. Det stopper ikke en forespørgsel, du allerede har sendt. Serveren bruger din IP-adresse til at levere svaret og begrænse misbrug med midlertidige tællere i hukommelsen. Vi bruger ikke IP-adressen til at bestemme din placering. Undlad personoplysninger, private beskeder, adgangskoder og MitID-oplysninger.",
+    "Questions and answers are processed in memory. We keep no permanent chat history. Select Clear or close the chat to remove the conversation from the browser’s chat window. This does not cancel a request already sent. The server uses your IP address to deliver the response and prevent abuse using temporary in-memory counters. We do not use the address to determine your location. Leave out personal information, private messages, passwords and MitID details.",
+  ]),
+];
 export const sitePages = {
   "/": {
     name: ["ThetaNet", "ThetaNet"],
@@ -284,6 +316,7 @@ export const sitePages = {
         "Brug ThetaNet lovligt og med respekt for andres rettigheder. Spam, chikane, vildledning og misbrug er forbudt. Du beholder rettighederne til dit indhold og skal kun dele materiale, du har lov til at dele.",
         "Use ThetaNet lawfully and respect the rights of others. Spam, harassment, deception and abuse are prohibited. You retain the rights to your content and should share only material you are allowed to share.",
       ]),
+      ...extensionTerms,
       section(["Tilgængelighed og egne kopier", "Availability and your own copies"], [
         "Gem selv vigtige resultater. ThetaNet garanterer ikke uafbrudt drift eller fejlfri målinger. Eksterne tjenester har egne vilkår. Intet i vilkårene begrænser dine ufravigelige rettigheder.",
         "Save important results yourself. ThetaNet does not guarantee uninterrupted service or error-free measurements. External services have their own terms. Nothing in the terms limits your statutory rights.",
@@ -302,6 +335,7 @@ export const sitePages = {
         "Billeder, design, QR-koder og grupperegler behandles i browseren. Designs, du selv gemmer i ThetaDesign, ligger kun i browserens lager. Temaer i ThetaTema laves i browseren og gemmes kun, når du henter filen eller sender temaet til ThetaNet Extension. Sprog og tema gemmes lokalt som præferencer. Delte formularer og svar gemmes krypteret på serveren og udløber efter den valgte periode. Fritekst kan indeholde personoplysninger. ThetaLive henter gruppetallene på serveren og gemmer kun de samlede antal én gang i timen.",
         "Images, designs, QR codes and group rules are processed in the browser. Designs you save in ThetaDesign stay only in browser storage. ThetaTema themes are made in the browser and kept only when you download the file or send the theme to the ThetaNet Extension. Language and theme are stored locally as preferences. Shared forms and responses are stored encrypted on the server and expire after the chosen period. Free text may contain personal data. ThetaLive fetches the group counts on the server and stores only the totals once an hour.",
       ]),
+      ...extensionPrivacy,
       section(["Eksterne tjenester og dine valg", "External services and your choices"], [
         "ThetaNet bruger ingen cookies, annoncer eller analyseværktøjer. Serveren behandler forbindelsesoplysninger for at levere tjenesten og begrænse misbrug. OpenStreetMap indlæses først efter tilvalg; eksterne links besøges, når du åbner dem. Den fulde politik beskriver formål, opbevaring og dine rettigheder.",
         "ThetaNet uses no cookies, advertising or analytics. The server processes connection information to provide the service and prevent abuse. OpenStreetMap loads only after opt-in; external links are visited when you open them. The full policy explains purposes, retention and your rights.",

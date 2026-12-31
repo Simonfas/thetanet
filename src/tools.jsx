@@ -4,6 +4,7 @@ import L from "leaflet";
 import { focusedClusters } from "./clusters.js";
 import "leaflet/dist/leaflet.css";
 import { Copy } from "./forms";
+import { extensionPrivacy, extensionTerms } from "../seo-content.js";
 
 export function QR({ t }) {
   const [url, set] = useState("");
@@ -767,6 +768,15 @@ function FeedGuide({ t }) {
   );
 }
 
+function ExtensionSections({ t, sections }) {
+  return sections.map(({ heading, text }) => (
+    <React.Fragment key={heading[0]}>
+      <h2>{t(...heading)}</h2>
+      <p>{t(...text)}</p>
+    </React.Fragment>
+  ));
+}
+
 export function Legal({ t, id, info }) {
   return (
     <>
@@ -807,6 +817,7 @@ export function Legal({ t, id, info }) {
               "You retain rights to your content. Only use material you may share. Form creators must explain the purpose, protect the admin link and comply with data protection law. Do not collect personal or sensitive information.",
             )}
           </p>
+          <ExtensionSections t={t} sections={extensionTerms} />
           <h2>{t("Tilgængelighed og ansvar", "Availability and liability")}</h2>
           <p>
             {t(
@@ -817,11 +828,8 @@ export function Legal({ t, id, info }) {
         </>
       ) : (
         <>
+          <ExtensionSections t={t} sections={extensionPrivacy} />
           <h2>{t("Data og formål", "Data and purposes")}</h2>
-          <p>{t(
-            "ThetaNet Extension gemmer tema og indstillinger lokalt, indtil du fjerner temaet, ændrer dine valg eller afinstallerer udvidelsen. Den kan folde kommentarer sammen og vise domænet ved klik på eksterne links. Linkadresser behandles lokalt og gemmes ikke.",
-            "ThetaNet Extension stores your theme and preferences locally until you remove the theme, change your settings or uninstall the extension. It can collapse comments and show the domain when you click external links. Link addresses are processed locally and never stored."
-          )}</p>
           <p>{t(
             "ThetaBillede behandler billeder i browserens hukommelse. Hverken billeder, filnavne eller metadata sendes til serveren. Du kan hente en lokal kopi uden originalens metadata.",
             "ThetaBillede processes images in browser memory. Images, filenames and metadata are never sent to the server. You can download a local copy without the original metadata.",
